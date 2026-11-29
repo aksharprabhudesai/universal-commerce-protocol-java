@@ -27,9 +27,9 @@
     </header>
 
     <main class="container">
-        <span class="badge">v0.4.0 &middot; UCP 2026-08-25 &middot; AP2 &amp; Ed25519</span>
+        <span class="badge">v0.5.0 &middot; UCP 2026-08-25 &middot; Ask, Locations, Extensions, RFC 9421 &amp; AP2</span>
         <h1>API Reference</h1>
-        <p>Reference documentation for SPI adapters, AP2 cryptographic mandate services, resilience decorators, domain models, configuration properties, and discovery metadata.</p>
+        <p>Reference documentation for SPI adapters, Ask &amp; Location services, RFC 9421 HTTP message signatures, AP2 cryptographic mandate services, resilience decorators, domain models, configuration properties, and discovery metadata.</p>
 
         <h2>Core Interface: <code>CommerceAdapter</code></h2>
         <p>The root Service Provider Interface (SPI) for all commerce capabilities. Implementations wire this interface to communicate with specific commerce backends.</p>
@@ -41,6 +41,8 @@
                 <li><code>default CheckoutAdapter getCheckoutAdapter()</code>: Returns the adapter for checkout session operations (defaults to <code>null</code> if unsupported).</li>
                 <li><code>OrderAdapter getOrderAdapter()</code>: Returns the adapter for order management operations (or <code>null</code> if unsupported).</li>
                 <li><code>CustomerAdapter getCustomerAdapter()</code>: Returns the adapter for customer / identity operations (or <code>null</code> if unsupported).</li>
+                <li><code>default AskAdapter getAskAdapter()</code>: Returns the adapter for natural-language merchant &amp; shopping Q&amp;A (defaults to <code>null</code>).</li>
+                <li><code>default LocationAdapter getLocationAdapter()</code>: Returns the adapter for physical business location search and lookup (defaults to <code>null</code>).</li>
             </ul>
         </div>
 
@@ -102,7 +104,32 @@
             </ul>
         </div>
 
-        <h2>AP2 Mandates &amp; Resilience</h2>
+        <div class="card">
+            <h3><code>AskAdapter</code></h3>
+            <p>Advertised as <code>dev.ucp.common.ask</code> (and <code>dev.ucp.shopping.ask</code> when <code>supportsShoppingAsk()</code> is <code>true</code>) in discovery.</p>
+            <ul>
+                <li><code>AskResponse ask(AskRequest request)</code>: Answer a natural-language question with optional grounding context, citations, and matched product IDs.</li>
+                <li><code>default AskResponse ask(String query)</code>: Convenience overload for standalone queries.</li>
+                <li><code>default boolean supportsShoppingAsk()</code>: Returns <code>true</code> by default to advertise <code>dev.ucp.shopping.ask</code>.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h3><code>LocationAdapter</code></h3>
+            <p>Advertised as <code>dev.ucp.common.location.search</code> and <code>dev.ucp.common.location.lookup</code> in discovery.</p>
+            <ul>
+                <li><code>List&lt;StoreLocation&gt; searchLocations(LocationSearchRequest request)</code>: Search physical stores by query, city, coordinates/radius, or pickup support.</li>
+                <li><code>Optional&lt;StoreLocation&gt; getLocationById(String locationId)</code>: Retrieve full store details and hours by ID.</li>
+                <li><code>default List&lt;StoreLocation&gt; getLocationsByIds(List&lt;String&gt; locationIds)</code>: Deduplicated batch location lookup.</li>
+            </ul>
+        </div>
+
+        <h2>RFC 9421 Signatures, AP2 Mandates &amp; Resilience</h2>
+
+        <div class="card">
+            <h3><code>HttpMessageSignatureService</code> &amp; <code>UcpSignatureVerificationFilter</code></h3>
+            <p>Implements UCP <code>2026-08-25</code> RFC 9421 HTTP Message Signatures (<code>ES256</code>, <code>ES384</code>, <code>ES512</code> P1363, and <code>EdDSA</code> / <code>Ed25519</code>) and RFC 9530 <code>Content-Digest</code> verification when <code>ucp.signatures.enabled=true</code>, using a repeatable cached-body Servlet request wrapper.</p>
+        </div>
 
         <div class="card">
             <h3><code>Ap2CommerceAdapter</code> &amp; <code>Ap2MandateService</code></h3>
@@ -149,7 +176,7 @@ String imageUrl;</code></pre>
         </div>
 
         <div class="card">
-            <h3><code>Checkout</code>, <code>Checkout.Ap2Data</code> &amp; <code>CheckoutStatus</code></h3>
+            <h3><code>Checkout</code>, Extensions, <code>Checkout.Ap2Data</code> &amp; <code>CheckoutStatus</code></h3>
             <pre><code>String id;
 String customerId;
 String currency;
@@ -159,7 +186,10 @@ BigDecimal totalAmount;
 String continueUrl;
 Instant expiresAt;
 String orderId;
-Ap2Data ap2; // merchant_authorization (detached JWS), checkout_mandate (SD-JWT+kb)</code></pre>
+FulfillmentInfo fulfillment;    // dev.ucp.shopping.fulfillment
+DiscountInfo discounts;         // dev.ucp.shopping.discount (also available on Cart)
+BuyerConsentInfo buyerConsent;  // dev.ucp.shopping.buyer_consent
+Ap2Data ap2;                    // merchant_authorization (detached JWS), checkout_mandate (SD-JWT+kb)</code></pre>
         </div>
 
         <div class="card">
@@ -211,6 +241,8 @@ String phoneNumber;</code></pre>
                 <li><code>ucp.services.mcp-endpoint</code>: Advertised Model Context Protocol (MCP) transport endpoint.</li>
                 <li><code>ucp.services.a2a-endpoint</code>: Advertised Agent-to-Agent (A2A) agent card URL.</li>
                 <li><code>ucp.services.embedded-enabled</code>: Advertise the embedded OpenRPC shopping transport (<code>false</code> by default).</li>
+                <li><code>ucp.extensions.fulfillment-enabled</code> / <code>discount-enabled</code> / <code>buyer-consent-enabled</code>: Opt-in discovery flags for UCP shopping extensions (<code>false</code> by default).</li>
+                <li><code>ucp.signatures.enabled</code> / <code>require-signature</code> / <code>max-age-seconds</code> / <code>protected-paths</code> / <code>trusted-keys</code>: Configure RFC 9421 HTTP Message Signature &amp; RFC 9530 <code>Content-Digest</code> verification.</li>
                 <li><code>ucp.resilience.enabled</code>: Automatically wrap <code>CommerceAdapter</code> beans with Resilience4j (<code>true</code> by default).</li>
                 <li><code>ucp.resilience.instance-name</code>: Resilience4j instance name for circuit breaker and retry lookups (<code>ucp</code> by default).</li>
                 <li><code>ucp.ap2.enabled</code>: Enable AP2 Mandates checkout signing, mandate verification, and <code>/.well-known/ucp</code> <code>keys[]</code> (<code>false</code> by default).</li>

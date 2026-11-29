@@ -139,7 +139,7 @@ public class StoreLocation {
     /**
      * Represents a recurring weekly operating interval ({@code daily_hour.json}
      * in UCP {@code 2026-08-25}) interpreted in the containing location's
-     * {@link StoreLocation#getTimezone() timezone}.
+     * {@code timezone}.
      */
     @Data
     @Builder
@@ -169,9 +169,9 @@ public class StoreLocation {
     /**
      * Represents a date-specific operating-hour exception or full closure
      * ({@code exception_hour.json} in UCP {@code 2026-08-25}) interpreted in
-     * the containing location's {@link StoreLocation#getTimezone() timezone}.
+     * the containing location's {@code timezone}.
      * <p>
-     * When both {@link #opens} and {@link #closes} are {@code null}, the entry
+     * When both {@code opens} and {@code closes} are {@code null}, the entry
      * represents a full closure across the inclusive date range.
      */
     @Data

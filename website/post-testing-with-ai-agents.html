@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>How to Run and Test UCP Java 0.4.0 with Any AI Agent - UCP Java</title>
-    <meta name="description" content="Step-by-step guide to running the UCP Java 0.4.0 sample storefront locally and testing discovery, payment_handlers, Ed25519 &amp; AP2 Mandates, catalog, cart, checkout, order, and identity capabilities with any AI agent.">
+    <title>How to Run and Test UCP Java 0.5.0 with Any AI Agent - UCP Java</title>
+    <meta name="description" content="Step-by-step guide to running the UCP Java 0.5.0 sample storefront locally and testing Ask, Location Search &amp; Lookup, Checkout Extensions, RFC 9421 HTTP Signatures, AP2 Mandates, catalog, cart, checkout, order, and identity capabilities with any AI agent.">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
         rel="stylesheet">
@@ -31,17 +31,17 @@
         <article class="article-content">
             <p><a href="blog.html" style="color: var(--accent); text-decoration: none;">← Back to Blog</a></p>
 
-            <span class="badge">Testing Guide &middot; UCP Java 0.4.0 &middot; AP2 &amp; Ed25519</span>
-            <h1 style="font-size: 2.5rem; line-height: 1.2; margin-bottom: 1rem;">How to Run and Test UCP Java 0.4.0 Locally with Any AI Agent</h1>
+            <span class="badge">Testing Guide &middot; UCP Java 0.5.0 &middot; Ask, Extensions, RFC 9421 &amp; AP2</span>
+            <h1 style="font-size: 2.5rem; line-height: 1.2; margin-bottom: 1rem;">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</h1>
 
             <div class="post-meta">
-                <span>Published: <strong>November 11, 2026</strong></span>
-                <span>Library Version: <strong>0.4.0</strong></span>
+                <span>Published: <strong>November 29, 2026</strong></span>
+                <span>Library Version: <strong>0.5.0</strong></span>
                 <span>UCP Spec: <strong>2026-08-25</strong></span>
-                <span>Read Time: <strong>8 min</strong></span>
+                <span>Read Time: <strong>9 min</strong></span>
             </div>
 
-            <p>With <strong>UCP Java 0.4.0</strong> (<code>dev.ucomprotocol:ucp-spring-boot-starter:0.4.0</code>), Spring Boot 4 applications gain strict Universal Commerce Protocol <code>2026-08-25</code> compliance—including <code>payment_handlers</code>, <code>supported_versions</code>, multi-parent <code>extends</code>, RFC 8037 <code>Ed25519</code> (<code>OKP</code>) keys, configuration-driven <strong>AP2 Mandates</strong> (<code>dev.ucp.common.payment.ap2_mandate</code>), <code>CheckoutAdapter</code>, automatic Resilience4j decoration, and multi-transport discovery at <code>/.well-known/ucp</code>.</p>
+            <p>With <strong>UCP Java 0.5.0</strong> (<code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code>), Spring Boot 4 applications gain full Universal Commerce Protocol <code>2026-08-25</code> support—including natural-language <strong>Ask</strong> (<code>dev.ucp.common.ask</code>, <code>dev.ucp.shopping.ask</code>), physical <strong>Location Search &amp; Lookup</strong>, opt-in <strong>Checkout Extensions</strong> (<code>fulfillment</code>, multi-parent <code>discount</code>, <code>buyer_consent</code>), <strong>RFC 9421 HTTP Message Signatures &amp; RFC 9530 Content-Digest</strong>, configuration-driven <strong>AP2 Mandates</strong>, automatic Resilience4j decoration, and multi-transport discovery at <code>/.well-known/ucp</code>.</p>
 
             <p>To make local verification effortless, the repository includes a stateful, agent-ready reference storefront in <a href="https://github.com/aksharprabhudesai/universal-commerce-protocol-java/tree/main/examples/ucp-example" target="_blank" rel="noopener noreferrer" style="color: var(--accent);"><code>examples/ucp-example</code></a>. This post walks through every way you can run and test UCP Java locally—from automated JUnit suites and <code>curl</code> commands to live autonomous purchases with Claude Code, Cursor, Gemini CLI, or custom HTTP/A2A agents.</p>
 
@@ -65,22 +65,22 @@
                         <tr>
                             <td><strong>UCP Discovery + AP2 Keys</strong></td>
                             <td><code>GET /.well-known/ucp</code></td>
-                            <td>Canonical UCP <code>2026-08-25</code> profile advertising 3 transports, 7 capabilities (including <code>ap2_mandate</code>), and EC public <code>keys[]</code></td>
+                            <td>Canonical UCP <code>2026-08-25</code> profile advertising 3 transports, Ask, Locations, Checkout Extensions, <code>ap2_mandate</code>, <code>payment_handlers</code>, and <code>EC</code>/<code>OKP</code> public <code>keys[]</code></td>
                         </tr>
                         <tr>
                             <td><strong>MCP Streamable HTTP</strong></td>
                             <td><code>POST /ucp/mcp</code></td>
-                            <td>JSON-RPC 2.0 MCP server exposing 17 typed shopping, AP2 mandate signing, &amp; identity tools</td>
+                            <td>JSON-RPC 2.0 MCP server exposing 21 typed Ask, Location, Shopping, Checkout Extension, AP2 mandate, &amp; identity tools</td>
                         </tr>
                         <tr>
-                            <td><strong>REST Shopping &amp; AP2 API</strong></td>
+                            <td><strong>REST Shopping, Ask &amp; RFC 9421 API</strong></td>
                             <td><code>/ucp/v1/*</code></td>
-                            <td><code>/catalog/*</code>, <code>/carts</code>, <code>/checkout-sessions</code>, <code>/ap2/mandates/sign</code>, <code>/orders</code>, <code>/customers</code></td>
+                            <td><code>/ask</code>, <code>/locations</code>, <code>/catalog/*</code>, <code>/carts</code>, <code>/checkout-sessions</code>, <code>/signatures/demo-sign</code>, <code>/ap2/mandates/sign</code>, <code>/orders</code>, <code>/customers</code></td>
                         </tr>
                         <tr>
                             <td><strong>A2A Agent Card</strong></td>
                             <td><code>GET /.well-known/agent-card.json</code></td>
-                            <td>Agent-to-Agent discovery metadata and 6 commerce &amp; AP2 skills</td>
+                            <td>Agent-to-Agent discovery metadata and 10 commerce, Ask, Location, RFC 9421, &amp; AP2 skills</td>
                         </tr>
                     </tbody>
                 </table>
@@ -191,7 +191,7 @@ curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions/chk-2001/complete
 curl -s http://localhost:8082/ucp/v1/orders/ord-3001 | python3 -m json.tool</code></pre>
 
             <h2>6. Testing UCP Java in Your Own Spring Boot 4 App</h2>
-            <p>When integrating <code>dev.ucomprotocol:ucp-spring-boot-starter:0.4.0</code> into your own service, UCP Java registers <code>MockCommerceAdapter</code> automatically whenever <code>ucp.provider=mock</code> (the default) and no custom <code>CommerceAdapter</code> bean is present—and you can toggle AP2 Mandates purely via <code>ucp.ap2.enabled=true</code>:</p>
+            <p>When integrating <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code> into your own service, UCP Java registers <code>MockCommerceAdapter</code> automatically whenever <code>ucp.provider=mock</code> (the default) and no custom <code>CommerceAdapter</code> bean is present—and you can toggle AP2 Mandates purely via <code>ucp.ap2.enabled=true</code>:</p>
 
             <pre><code>@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class StorefrontUcpDiscoveryTest {

@@ -74,7 +74,7 @@ public interface LocationAdapter {
      * <p>
      * Per UCP {@code 2026-08-25} batch lookup semantics, duplicate request
      * identifiers are deduplicated and multiple aliases resolving to the same
-     * canonical {@link StoreLocation#getId() Location.id} are returned at most
+     * canonical {@link StoreLocation} {@code id} are returned at most
      * once. Unresolved identifiers are omitted without failing the batch.
      *
      * @param locationIds list of canonical or alias location identifiers

@@ -1,6 +1,6 @@
 # UCP Java Sample Storefront Application
 
-A stateful, agent-ready Spring Boot storefront built on `ucp-spring-boot-starter:0.4.0` (`UCP 2026-08-25`). It implements **all core UCP capabilities plus configuration-driven AP2 Mandates, `payment_handlers`, and dual `Ed25519` + `ES256` public `keys[]`** across **all three UCP network transports** so you can test end-to-end cryptographic agentic commerce locally with any AI agent or HTTP client.
+A stateful, agent-ready Spring Boot storefront built on `ucp-spring-boot-starter:0.5.0` (`UCP 2026-08-25`). It implements **all UCP 2026-08-25 shopping, Ask Q&A, physical store location, checkout extension (`fulfillment`, `discount`, `buyer_consent`), AP2 Mandate, and RFC 9421 HTTP Message Signature capabilities** across **REST, MCP Streamable HTTP, and A2A** so you can test end-to-end cryptographic agentic commerce locally with any AI agent or HTTP client.
 
 ---
 
@@ -9,39 +9,52 @@ A stateful, agent-ready Spring Boot storefront built on `ucp-spring-boot-starter
 ### Capabilities (`/.well-known/ucp`)
 | Capability | Source | What It Does |
 |---|---|---|
-| `dev.ucp.shopping.catalog.search` | `CatalogAdapter` | Keyword & category search across 6 seeded products |
-| `dev.ucp.shopping.catalog.lookup` | `CatalogAdapter` | Lookup by product ID or SKU |
+| `dev.ucp.common.ask` & `dev.ucp.shopping.ask` | `AskAdapter` | Grounded natural-language Q&A over products, store hours, shipping, promo codes, & AP2 |
+| `dev.ucp.common.location.search` & `lookup` | `LocationAdapter` | Spatial/city/pickup search & ID lookup across 3 flagship stores (SF, Seattle, NYC) |
+| `dev.ucp.shopping.catalog.search` & `lookup` | `CatalogAdapter` | Keyword & category search and SKU/ID lookup across 6 seeded products |
 | `dev.ucp.shopping.cart` | `CartAdapter` | Stateful cart creation, line-item add/update/remove, live totals |
 | `dev.ucp.shopping.checkout` | `CheckoutAdapter` | UCP checkout lifecycle (`READY_FOR_COMPLETE` -> `COMPLETED` / `CANCELED`) |
-| `dev.ucp.common.payment.ap2_mandate` | `ucp.ap2.enabled=true` | Signs checkouts with detached JWS (`ap2.merchant_authorization`) and verifies `SD-JWT+kb` (`ap2.checkout_mandate`) |
+| `dev.ucp.shopping.fulfillment` | `ucp.extensions.fulfillment-enabled=true` | Standard Ground ($0), Express 2-Day Air ($15), and Free 2-Hour Store Pickup ($0) |
+| `dev.ucp.shopping.discount` | `ucp.extensions.discount-enabled=true` | Multi-parent (`checkout` + `cart`) promo codes: `WELCOME10` (10% off) & `COFFEE20` ($20 off) |
+| `dev.ucp.shopping.buyer_consent` | `ucp.extensions.buyer-consent-enabled=true` | Captures terms, privacy, and marketing consent timestamps on checkout |
+| `dev.ucp.common.payment.ap2_mandate` | `ucp.ap2.enabled=true` | Detached JWS (`ap2.merchant_authorization`) over JCS checkout + `SD-JWT+kb` (`ap2.checkout_mandate`) |
 | `dev.ucp.shopping.order` | `OrderAdapter` | Confirmed order creation, customer order history, order cancellation |
 | `dev.ucp.common.identity_linking` | `CustomerAdapter` | Customer lookup by ID/email, creation, and profile updates |
 
-All adapter calls are automatically wrapped in Resilience4j `CircuitBreaker` + `Retry` (`ResilientCommerceAdapter`) and AP2 mandate verification (`Ap2CommerceAdapter`).
-
-### Configuration-Driven AP2 Toggle (`src/main/resources/application.properties`)
+### RFC 9421 HTTP Signatures & AP2 Toggles (`src/main/resources/application.properties`)
 ```properties
+ucp.extensions.fulfillment-enabled=true
+ucp.extensions.discount-enabled=true
+ucp.extensions.buyer-consent-enabled=true
+
+ucp.signatures.enabled=true
+ucp.signatures.require-signature=false
+
 ucp.ap2.enabled=true
 ucp.ap2.key-id=storefront-ap2-2026
 ucp.ap2.algorithm=ES256
 ucp.ap2.require-checkout-mandate=true
-ucp.ap2.allow-embedded-agent-jwk=true
 ```
-Set `ucp.ap2.enabled=false` (or `--ucp.ap2.enabled=false` on the command line) to switch back to standard non-mandate checkout without changing a single line of code.
+With `ucp.signatures.require-signature=false`, unsigned agent requests work seamlessly out of the box while any request carrying `Signature` and `Signature-Input` headers is verified against RFC 9421 and RFC 9530 `Content-Digest`. Set `ucp.signatures.require-signature=true` to enforce strict HTTP message signatures on all `/ucp/*` endpoints.
 
 ### Transports Advertised
 | Transport | Endpoint | Purpose |
 |---|---|---|
-| **UCP Discovery** | `GET http://localhost:8082/.well-known/ucp` | Canonical UCP `2026-08-25` profile + merchant EC public JWK (`keys[]`) |
-| **MCP (Streamable HTTP)** | `POST http://localhost:8082/ucp/mcp` | JSON-RPC 2.0 MCP server exposing 17 commerce & AP2 tools |
-| **REST** | `http://localhost:8082/ucp/v1/*` | RESTful shopping, AP2 demo wallet signing, & identity endpoints |
-| **A2A Agent Card** | `GET http://localhost:8082/.well-known/agent-card.json` | Agent-to-Agent discovery metadata & 6 skills |
+| **UCP Discovery** | `GET http://localhost:8082/.well-known/ucp` | Canonical UCP `2026-08-25` profile, 14 capabilities/extensions, `payment_handlers`, & `keys[]` |
+| **MCP (Streamable HTTP)** | `POST http://localhost:8082/ucp/mcp` | JSON-RPC 2.0 MCP server exposing 21 commerce, Ask, Location, Extension, & AP2 tools |
+| **REST** | `http://localhost:8082/ucp/v1/*` | RESTful Ask, Locations, Shopping, Extensions, AP2 wallet, & RFC 9421 demo signing endpoints |
+| **A2A Agent Card** | `GET http://localhost:8082/.well-known/agent-card.json` | Agent-to-Agent discovery metadata & 10 skills |
 
 ---
 
 ## Seeded Store Data
 
 * **Demo Customer**: `cust-demo-01` (`Alex Rivera`, `alex@example.com`)
+* **Flagship Pickup Locations**:
+  * `loc-sf-flagship` — CremaCraft San Francisco Roastery & Flagship (`742 Market St, San Francisco, CA 94103`, pickup + curbside)
+  * `loc-sea-roastery` — CremaCraft Seattle Pike Lab (`1420 1st Ave, Seattle, WA 98101`, pickup)
+  * `loc-nyc-soho` — CremaCraft New York SoHo Showroom (`118 Spring St, New York, NY 10012`, pickup + curbside)
+* **Promo Codes**: `WELCOME10` (10% off storewide), `COFFEE20` (\$20.00 off)
 * **Products**:
   * `prod-espresso-01` (`ESP-PRO-01`) — Barista Pro Espresso Machine (\$499.00, `coffee`)
   * `prod-grinder-02` (`GRD-BURR-02`) — Conical Burr Coffee Grinder (\$149.00, `coffee`)
@@ -54,13 +67,11 @@ Set `ucp.ap2.enabled=false` (or `--ucp.ap2.enabled=false` on the command line) t
 
 ## Quick Start
 
-From the repository root:
-
 ```bash
 ./gradlew -p examples/ucp-example bootRun
 ```
 
-Run the automated end-to-end test suite (covers Discovery + `keys[]`, A2A, REST AP2 mandate flow, MCP JSON-RPC AP2 flow, and `ucp.ap2.enabled=false` toggle):
+Run the automated end-to-end test suite (covers Discovery, Ask, Locations, Checkout Extensions + AP2 Mandate over updated totals, MCP 21-tool flow, and RFC 9421 permissive & strict HTTP signature verification):
 
 ```bash
 ./gradlew -p examples/ucp-example test
@@ -68,59 +79,32 @@ Run the automated end-to-end test suite (covers Discovery + `keys[]`, A2A, REST 
 
 ---
 
-## Testing with Any AI Agent
-
-### Option 1: MCP-Compatible Agents (Claude Code, Cursor, Claude Desktop, Gemini CLI, Antigravity)
+## Testing with Any AI Agent (MCP)
 
 ```bash
 claude mcp add --transport http ucp-store http://localhost:8082/ucp/mcp
 ```
 
-**Try these natural-language prompts in your AI agent:**
-1. *"Search the UCP store for coffee gear under \$200 and show me what's in stock."*
-2. *"Create a cart for customer `cust-demo-01`, add 1 conical burr grinder and 2 ceramic espresso cup sets, and tell me the cart total."*
-3. *"Start a checkout session from that cart, sign an AP2 checkout mandate for it, complete the checkout, and confirm the final order ID and status."*
-4. *"Look up all orders placed by `cust-demo-01`, then cancel the order we just placed."*
+**Try these natural-language prompts:**
+1. *"Ask the UCP store what promo codes and flagship pickup locations are available."*
+2. *"Create a cart for `cust-demo-01` with a Barista Pro Espresso Machine, create a checkout, apply promo code `COFFEE20` with San Francisco store pickup (`loc-sf-flagship`) and accept terms, then sign an AP2 mandate and complete the order."*
 
 ---
 
-## Manual `curl` Walkthrough (with AP2 Mandates)
+## Manual `curl` Walkthrough (Ask, Locations, Extensions, AP2 & RFC 9421)
 
-### 1. Inspect UCP Discovery & Merchant Public Key (`/.well-known/ucp`)
 ```bash
-curl -s http://localhost:8082/.well-known/ucp | python3 -m json.tool
-```
-
-### 2. End-to-End AP2 Handshake via REST (`/ucp/v1`)
-```bash
-# 1. Create cart with items
-curl -s -X POST http://localhost:8082/ucp/v1/carts \
+# 1. Ask a natural-language question
+curl -s -X POST http://localhost:8082/ucp/v1/ask \
   -H "Content-Type: application/json" \
-  -d '{"customerId":"cust-demo-01","items":[{"productId":"prod-grinder-02","quantity":1},{"productId":"prod-mugs-03","quantity":2}]}'
+  -d '{"query":"What are your store hours and active promo codes?"}' | python3 -m json.tool
 
-# 2. Create checkout session -> returns ap2.merchant_authorization (replace cart-1001 if needed)
-curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions \
+# 2. Search physical pickup locations
+curl -s "http://localhost:8082/ucp/v1/locations?city=San%20Francisco" | python3 -m json.tool
+
+# 3. Demo-sign an RFC 9421 Ed25519 HTTP request and send it with Content-Digest
+SIGNED=$(curl -s -X POST http://localhost:8082/ucp/v1/signatures/demo-sign \
   -H "Content-Type: application/json" \
-  -d '{"cartId":"cart-1001"}'
-
-# 3. Attempting complete without an AP2 mandate returns HTTP 400 {"error":"mandate_required"}
-curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions/chk-2001/complete
-
-# 4. Sign an SD-JWT+kb checkout mandate via the demo wallet helper
-MANDATE=$(curl -s -X POST http://localhost:8082/ucp/v1/ap2/mandates/sign \
-  -H "Content-Type: application/json" \
-  -d '{"checkoutId":"chk-2001"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['checkoutMandate'])")
-
-# 5. Complete checkout with ap2.checkout_mandate -> places confirmed order
-curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions/chk-2001/complete \
-  -H "Content-Type: application/json" \
-  -d "{\"ap2\":{\"checkout_mandate\":\"$MANDATE\"}}"
-```
-
-### 3. End-to-End via MCP JSON-RPC (`/ucp/mcp`)
-```bash
-# List all 17 UCP + AP2 MCP tools
-curl -s -X POST http://localhost:8082/ucp/mcp \
-  -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | python3 -m json.tool
+  -d '{"method":"POST","targetUri":"http://localhost:8082/ucp/v1/ask","body":"{\"query\":\"espresso\"}"}')
+echo "$SIGNED" | python3 -m json.tool
 ```

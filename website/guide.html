@@ -30,18 +30,18 @@
         <h1>User Guide</h1>
 
         <h2>Installation</h2>
-        <p>Add <code>dev.ucomprotocol:ucp-spring-boot-starter:0.4.0</code> from Maven Central. Requires <strong>Spring Boot 4.x</strong> and <strong>Java 17+</strong> (use version <code>0.0.1</code> for Spring Boot 3.x).</p>
+        <p>Add <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code> from Maven Central. Requires <strong>Spring Boot 4.x</strong> and <strong>Java 17+</strong> (use version <code>0.0.1</code> for Spring Boot 3.x).</p>
 
         <h3>Gradle (Groovy)</h3>
         <pre><code>// build.gradle
 dependencies {
-    implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.4.0'
+    implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.5.0'
 }</code></pre>
 
         <h3>Gradle (Kotlin DSL)</h3>
         <pre><code>// build.gradle.kts
 dependencies {
-    implementation("dev.ucomprotocol:ucp-spring-boot-starter:0.4.0")
+    implementation("dev.ucomprotocol:ucp-spring-boot-starter:0.5.0")
 }</code></pre>
 
         <h3>Maven</h3>
@@ -49,16 +49,16 @@ dependencies {
 &lt;dependency&gt;
     &lt;groupId&gt;dev.ucomprotocol&lt;/groupId&gt;
     &lt;artifactId&gt;ucp-spring-boot-starter&lt;/artifactId&gt;
-    &lt;version&gt;0.4.0&lt;/version&gt;
+    &lt;version&gt;0.5.0&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
 
         <h2 id="sample-storefront">Example Application &amp; Testing with AI Agents</h2>
         <p>A stateful, agent-ready storefront is available in the <code>examples/ucp-example</code> directory of the
-            repository. It implements all core UCP capabilities plus configuration-driven <strong>AP2 Mandates</strong>
-            (<code>catalog.search</code>, <code>catalog.lookup</code>, <code>cart</code>, <code>checkout</code>,
-            <code>payment.ap2_mandate</code>, <code>order</code>, <code>identity_linking</code>) and exposes REST
-            (<code>/ucp/v1</code>), Model Context Protocol Streamable HTTP (<code>/ucp/mcp</code> with 17 tools), and an
-            A2A Agent Card (<code>/.well-known/agent-card.json</code>).
+            repository. It implements all UCP <code>2026-08-25</code> capabilities including <strong>Ask Q&amp;A</strong>,
+            <strong>Location Search &amp; Lookup</strong>, <strong>Checkout Extensions</strong> (<code>fulfillment</code>,
+            <code>discount</code>, <code>buyer_consent</code>), <strong>AP2 Mandates</strong>, and <strong>RFC 9421 HTTP
+            Message Signatures</strong> across REST (<code>/ucp/v1</code>), Model Context Protocol Streamable HTTP
+            (<code>/ucp/mcp</code> with 21 tools), and an A2A Agent Card (<code>/.well-known/agent-card.json</code>).
         </p>
         <p>Start the sample storefront (listens on <code>http://localhost:8082</code>):</p>
         <pre><code>./gradlew -p examples/ucp-example bootRun</code></pre>
@@ -80,7 +80,7 @@ dependencies {
         <p>Point any HTTP-capable agent at <code>http://localhost:8082/.well-known/ucp</code> or
             <code>http://localhost:8082/.well-known/agent-card.json</code> so it can dynamically discover capabilities
             and invoke either <code>/ucp/mcp</code> or <code>/ucp/v1</code>. For a complete step-by-step walkthrough with
-            <code>curl</code> and JUnit examples, read <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">How to Run and Test UCP Java 0.4.0 Locally with Any AI Agent</a>.</p>
+            <code>curl</code> and JUnit examples, read <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</a>.</p>
 
         <h2>Configuration</h2>
         <p>Configure the library using standard Spring Boot properties in <code>application.properties</code> or
@@ -140,7 +140,7 @@ public Checkout startAndCompleteCheckout(Cart cart) {
         <pre><code>// build.gradle
 dependencies {
     // 1. Add UCP Java
-    implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.4.0'
+    implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.5.0'
     
     // 2. Ensure you have the Web MVC Starter (Discovery only works in web apps)
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -277,9 +277,28 @@ ucp.ap2.require-checkout-mandate=true
 # ucp.ap2.signing-private-key=-----BEGIN PRIVATE KEY-----...
 # ucp.ap2.signing-public-key=-----BEGIN PUBLIC KEY-----...</code></pre>
 
+        <h2>Shopping Extensions &amp; RFC 9421 HTTP Signatures</h2>
+        <p>Enable opt-in checkout/cart extensions (<code>dev.ucp.shopping.fulfillment</code>, <code>dev.ucp.shopping.discount</code>, <code>dev.ucp.shopping.buyer_consent</code>) and RFC 9421 HTTP Message Signature + RFC 9530 <code>Content-Digest</code> verification via properties:</p>
+        <pre><code>ucp.extensions.fulfillment-enabled=true
+ucp.extensions.discount-enabled=true
+ucp.extensions.buyer-consent-enabled=true
+
+ucp.signatures.enabled=true
+ucp.signatures.require-signature=false
+ucp.signatures.max-age-seconds=300
+ucp.signatures.protected-paths[0]=/ucp/</code></pre>
+
         <h2>Changelog</h2>
         <div class="card" style="margin-bottom: 1.5rem;">
-            <h3>v0.4.0 (Current)</h3>
+            <h3>v0.5.0 (Current)</h3>
+            <ul style="margin-left: 1.25rem;">
+                <li>Added UCP <code>2026-08-25</code> <strong>Ask</strong> (<code>AskRequest</code>, <code>AskResponse</code>, <code>AskAdapter</code>) and <strong>Location Search &amp; Lookup</strong> (<code>StoreLocation</code>, <code>LocationSearchRequest</code>, <code>LocationAdapter</code>) SPIs.</li>
+                <li>Added opt-in <strong>Shopping Extensions</strong> (<code>FulfillmentInfo</code>, <code>DiscountInfo</code>, <code>BuyerConsentInfo</code>) wired onto <code>Cart</code> and <code>Checkout</code> with multi-parent <code>extends</code> discovery and AP2 JCS signature preservation.</li>
+                <li>Added <strong>RFC 9421 HTTP Message Signatures</strong> &amp; <strong>RFC 9530 Content-Digest</strong> verification (<code>HttpMessageSignatureService</code>, <code>UcpSignatureVerificationFilter</code>, <code>ucp.signatures.*</code>) supporting <code>ES256</code>/<code>ES384</code>/<code>ES512</code> and <code>EdDSA</code> (<code>Ed25519</code>).</li>
+            </ul>
+        </div>
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3>v0.4.0</h3>
             <ul style="margin-left: 1.25rem;">
                 <li>Strict UCP <code>2026-08-25</code> Business Profile schema compliance: always emits required <code>ucp.payment_handlers</code> alongside <code>ucp.services</code>, adds <code>ucp.supported-versions</code>, and supports multi-parent <code>extends</code> arrays on <code>Capability</code>.</li>
                 <li>Added RFC 8037 <code>OKP</code> (<code>Ed25519</code> / <code>EdDSA</code>) public JWK serialization, mandate verification, open-vocabulary key tolerance, and <code>ucp.keys.*</code> configuration.</li>
