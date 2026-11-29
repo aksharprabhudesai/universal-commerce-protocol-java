@@ -75,6 +75,19 @@ public class UcpProperties {
     private final Ap2 ap2 = new Ap2();
 
     /**
+     * Opt-in shopping checkout and cart extension settings
+     * ({@code dev.ucp.shopping.fulfillment}, {@code dev.ucp.shopping.discount},
+     * and {@code dev.ucp.shopping.buyer_consent}).
+     */
+    private final Extensions extensions = new Extensions();
+
+    /**
+     * RFC 9421 HTTP Message Signatures and RFC 9530 {@code Content-Digest}
+     * verification settings.
+     */
+    private final Signatures signatures = new Signatures();
+
+    /**
      * Returns the configured commerce provider name.
      *
      * @return the provider name
@@ -227,6 +240,24 @@ public class UcpProperties {
      */
     public Ap2 getAp2() {
         return ap2;
+    }
+
+    /**
+     * Returns the opt-in shopping checkout and cart extension settings.
+     *
+     * @return the shopping extensions configuration
+     */
+    public Extensions getExtensions() {
+        return extensions;
+    }
+
+    /**
+     * Returns the RFC 9421 HTTP Message Signatures configuration settings.
+     *
+     * @return the HTTP signatures configuration
+     */
+    public Signatures getSignatures() {
+        return signatures;
     }
 
     /**
@@ -657,6 +688,211 @@ public class UcpProperties {
          */
         public void setTrustedPlatformKeys(List<TrustedKey> trustedPlatformKeys) {
             this.trustedPlatformKeys = trustedPlatformKeys;
+        }
+    }
+
+    /**
+     * Configuration flags enabling UCP {@code 2026-08-25} shopping extensions
+     * in {@code /.well-known/ucp} capability discovery.
+     */
+    public static class Extensions {
+        /**
+         * Whether to advertise {@code dev.ucp.shopping.fulfillment} when
+         * {@code dev.ucp.shopping.checkout} is active.
+         */
+        private boolean fulfillmentEnabled = false;
+
+        /**
+         * Whether to advertise {@code dev.ucp.shopping.discount} when
+         * {@code dev.ucp.shopping.checkout} and/or {@code dev.ucp.shopping.cart}
+         * are active.
+         */
+        private boolean discountEnabled = false;
+
+        /**
+         * Whether to advertise {@code dev.ucp.shopping.buyer_consent} when
+         * {@code dev.ucp.shopping.checkout} is active.
+         */
+        private boolean buyerConsentEnabled = false;
+
+        /**
+         * Returns whether {@code dev.ucp.shopping.fulfillment} discovery is enabled.
+         *
+         * @return {@code true} if fulfillment extension is enabled
+         */
+        public boolean isFulfillmentEnabled() {
+            return fulfillmentEnabled;
+        }
+
+        /**
+         * Sets whether {@code dev.ucp.shopping.fulfillment} discovery is enabled.
+         *
+         * @param fulfillmentEnabled {@code true} to enable fulfillment extension
+         */
+        public void setFulfillmentEnabled(boolean fulfillmentEnabled) {
+            this.fulfillmentEnabled = fulfillmentEnabled;
+        }
+
+        /**
+         * Returns whether {@code dev.ucp.shopping.discount} discovery is enabled.
+         *
+         * @return {@code true} if discount extension is enabled
+         */
+        public boolean isDiscountEnabled() {
+            return discountEnabled;
+        }
+
+        /**
+         * Sets whether {@code dev.ucp.shopping.discount} discovery is enabled.
+         *
+         * @param discountEnabled {@code true} to enable discount extension
+         */
+        public void setDiscountEnabled(boolean discountEnabled) {
+            this.discountEnabled = discountEnabled;
+        }
+
+        /**
+         * Returns whether {@code dev.ucp.shopping.buyer_consent} discovery is enabled.
+         *
+         * @return {@code true} if buyer consent extension is enabled
+         */
+        public boolean isBuyerConsentEnabled() {
+            return buyerConsentEnabled;
+        }
+
+        /**
+         * Sets whether {@code dev.ucp.shopping.buyer_consent} discovery is enabled.
+         *
+         * @param buyerConsentEnabled {@code true} to enable buyer consent extension
+         */
+        public void setBuyerConsentEnabled(boolean buyerConsentEnabled) {
+            this.buyerConsentEnabled = buyerConsentEnabled;
+        }
+    }
+
+    /**
+     * Configuration settings for UCP {@code 2026-08-25} RFC 9421 HTTP Message
+     * Signatures and RFC 9530 {@code Content-Digest} verification.
+     */
+    public static class Signatures {
+        /**
+         * Whether to register {@code HttpMessageSignatureService} and
+         * {@code UcpSignatureVerificationFilter}.
+         */
+        private boolean enabled = false;
+
+        /**
+         * Whether unsigned requests on {@code protectedPaths} are rejected with
+         * HTTP {@code 401} ({@code true}) or allowed through while signed
+         * requests are verified ({@code false}).
+         */
+        private boolean requireSignature = false;
+
+        /**
+         * Maximum accepted age (in seconds) of the {@code created} timestamp in
+         * {@code Signature-Input}.
+         */
+        private long maxAgeSeconds = 300;
+
+        /**
+         * URL path prefixes protected by {@code UcpSignatureVerificationFilter}.
+         */
+        private List<String> protectedPaths = new ArrayList<>(List.of("/ucp/"));
+
+        /**
+         * Trusted platform or agent public JWKs ({@code EC} or
+         * {@code OKP}/{@code Ed25519}) authorized to sign incoming HTTP requests.
+         */
+        private List<TrustedKey> trustedKeys = new ArrayList<>();
+
+        /**
+         * Returns whether RFC 9421 HTTP signature support is enabled.
+         *
+         * @return {@code true} if enabled
+         */
+        public boolean isEnabled() {
+            return enabled;
+        }
+
+        /**
+         * Sets whether RFC 9421 HTTP signature support is enabled.
+         *
+         * @param enabled {@code true} to enable HTTP signature verification
+         */
+        public void setEnabled(boolean enabled) {
+            this.enabled = enabled;
+        }
+
+        /**
+         * Returns whether unsigned requests on protected paths are rejected.
+         *
+         * @return {@code true} if signatures are strictly required
+         */
+        public boolean isRequireSignature() {
+            return requireSignature;
+        }
+
+        /**
+         * Sets whether unsigned requests on protected paths are rejected.
+         *
+         * @param requireSignature {@code true} to require signatures
+         */
+        public void setRequireSignature(boolean requireSignature) {
+            this.requireSignature = requireSignature;
+        }
+
+        /**
+         * Returns the maximum allowed signature age in seconds.
+         *
+         * @return maximum signature age in seconds
+         */
+        public long getMaxAgeSeconds() {
+            return maxAgeSeconds;
+        }
+
+        /**
+         * Sets the maximum allowed signature age in seconds.
+         *
+         * @param maxAgeSeconds maximum signature age in seconds
+         */
+        public void setMaxAgeSeconds(long maxAgeSeconds) {
+            this.maxAgeSeconds = maxAgeSeconds;
+        }
+
+        /**
+         * Returns the URL path prefixes protected by the verification filter.
+         *
+         * @return list of protected path prefixes
+         */
+        public List<String> getProtectedPaths() {
+            return protectedPaths;
+        }
+
+        /**
+         * Sets the URL path prefixes protected by the verification filter.
+         *
+         * @param protectedPaths list of protected path prefixes
+         */
+        public void setProtectedPaths(List<String> protectedPaths) {
+            this.protectedPaths = protectedPaths;
+        }
+
+        /**
+         * Returns the pre-configured trusted public JWKs for signature verification.
+         *
+         * @return list of trusted keys
+         */
+        public List<TrustedKey> getTrustedKeys() {
+            return trustedKeys;
+        }
+
+        /**
+         * Sets the pre-configured trusted public JWKs for signature verification.
+         *
+         * @param trustedKeys list of trusted keys
+         */
+        public void setTrustedKeys(List<TrustedKey> trustedKeys) {
+            this.trustedKeys = trustedKeys;
         }
     }
 

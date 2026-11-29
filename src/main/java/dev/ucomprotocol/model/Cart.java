@@ -1,5 +1,6 @@
 package dev.ucomprotocol.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -32,6 +33,13 @@ public class Cart {
 
     /** Total monetary amount of all items in the cart. */
     private BigDecimal totalAmount;
+
+    /**
+     * Optional promotional codes and applied discounts
+     * ({@code dev.ucp.shopping.discount}).
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private DiscountInfo discounts;
 
     /**
      * Represents a single item within a shopping cart.

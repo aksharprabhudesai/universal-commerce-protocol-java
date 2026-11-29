@@ -5,6 +5,8 @@ import dev.ucomprotocol.ap2.Ap2MandateService;
 import dev.ucomprotocol.ap2.JwkKey;
 import dev.ucomprotocol.discovery.UcpDiscoveryController;
 import dev.ucomprotocol.resilience.ResilientCommerceAdapter;
+import dev.ucomprotocol.security.HttpMessageSignatureService;
+import dev.ucomprotocol.security.UcpSignatureVerificationFilter;
 import dev.ucomprotocol.spi.CommerceAdapter;
 import dev.ucomprotocol.spi.mock.MockCommerceAdapter;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
@@ -28,6 +30,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.security.KeyPair;
 import java.security.PrivateKey;
@@ -46,6 +49,9 @@ import java.util.List;
  * and retry protection when Resilience4j registries are active.</li>
  * <li>Configures {@link Ap2MandateService} and decorates {@link CommerceAdapter}
  * with {@link Ap2CommerceAdapter} when {@code ucp.ap2.enabled=true}.</li>
+ * <li>Configures {@link HttpMessageSignatureService} and
+ * {@link UcpSignatureVerificationFilter} when
+ * {@code ucp.signatures.enabled=true}.</li>
  * <li>Registers {@link UcpDiscoveryController} in Servlet web applications when
  * a {@link CommerceAdapter} bean is available.</li>
  * </ul>
@@ -56,6 +62,7 @@ import java.util.List;
         UcpAdapterConfiguration.class,
         UcpResilienceConfiguration.class,
         UcpAp2Configuration.class,
+        UcpSignaturesConfiguration.class,
         UcpWebMvcConfiguration.class
 })
 public class UcpAutoConfiguration {
@@ -187,6 +194,47 @@ class UcpAp2Configuration {
                 return new Ap2CommerceAdapter(adapter, ap2Service);
             }
         };
+    }
+}
+
+@Configuration(proxyBeanMethods = false)
+@ConditionalOnProperty(prefix = "ucp.signatures", name = "enabled", havingValue = "true")
+class UcpSignaturesConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    public HttpMessageSignatureService httpMessageSignatureService(UcpProperties properties) {
+        UcpProperties.Signatures sig = properties.getSignatures();
+        List<JwkKey> trustedKeys = sig.getTrustedKeys() != null
+                ? sig.getTrustedKeys().stream()
+                        .filter(tk -> tk != null && tk.getKid() != null && !tk.getKid().isBlank()
+                                && tk.getX() != null && !tk.getX().isBlank())
+                        .map(UcpProperties.TrustedKey::toJwkKey)
+                        .toList()
+                : List.of();
+        long maxAge = sig.getMaxAgeSeconds() > 0 ? sig.getMaxAgeSeconds() : 300L;
+        return new HttpMessageSignatureService(trustedKeys, maxAge);
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+    @ConditionalOnClass(OncePerRequestFilter.class)
+    static class UcpSignatureFilterWebConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean
+        public UcpSignatureVerificationFilter ucpSignatureVerificationFilter(
+                HttpMessageSignatureService signatureService,
+                UcpProperties properties) {
+            UcpProperties.Signatures sig = properties.getSignatures();
+            List<String> protectedPaths = sig.getProtectedPaths() != null && !sig.getProtectedPaths().isEmpty()
+                    ? sig.getProtectedPaths()
+                    : UcpSignatureVerificationFilter.DEFAULT_PROTECTED_PATH_PREFIXES;
+            return new UcpSignatureVerificationFilter(
+                    signatureService,
+                    protectedPaths,
+                    sig.isRequireSignature());
+        }
     }
 }
 

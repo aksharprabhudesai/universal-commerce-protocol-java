@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.ucomprotocol.ap2.Ap2MandateService;
 import dev.ucomprotocol.ap2.JwkKey;
 import dev.ucomprotocol.autoconfigure.UcpProperties;
+import dev.ucomprotocol.spi.AskAdapter;
 import dev.ucomprotocol.spi.CommerceAdapter;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,41 @@ public class UcpDiscoveryController {
      */
     public static final String AP2_MANDATE_CAPABILITY = "dev.ucp.common.payment.ap2_mandate";
 
+    /**
+     * Canonical capability identifier for Common Ask ({@code dev.ucp.common.ask}).
+     */
+    public static final String COMMON_ASK_CAPABILITY = "dev.ucp.common.ask";
+
+    /**
+     * Canonical capability identifier for Shopping Ask ({@code dev.ucp.shopping.ask}).
+     */
+    public static final String SHOPPING_ASK_CAPABILITY = "dev.ucp.shopping.ask";
+
+    /**
+     * Canonical capability identifier for Location Search ({@code dev.ucp.common.location.search}).
+     */
+    public static final String LOCATION_SEARCH_CAPABILITY = "dev.ucp.common.location.search";
+
+    /**
+     * Canonical capability identifier for Location Lookup ({@code dev.ucp.common.location.lookup}).
+     */
+    public static final String LOCATION_LOOKUP_CAPABILITY = "dev.ucp.common.location.lookup";
+
+    /**
+     * Canonical capability identifier for the Fulfillment checkout extension.
+     */
+    public static final String FULFILLMENT_CAPABILITY = "dev.ucp.shopping.fulfillment";
+
+    /**
+     * Canonical capability identifier for the Discount cart and checkout extension.
+     */
+    public static final String DISCOUNT_CAPABILITY = "dev.ucp.shopping.discount";
+
+    /**
+     * Canonical capability identifier for the Buyer Consent checkout extension.
+     */
+    public static final String BUYER_CONSENT_CAPABILITY = "dev.ucp.shopping.buyer_consent";
+
     private static final String BASE_URL = "https://ucp.dev/" + UCP_VERSION;
     private static final String OVERVIEW_SPEC = BASE_URL + "/specification/overview/";
 
@@ -95,17 +131,20 @@ public class UcpDiscoveryController {
     public DiscoveryResponse getDiscoveryInfo() {
         Map<String, List<Capability>> capabilities = new LinkedHashMap<>();
 
+        boolean hasCart = commerceAdapter.getCartAdapter() != null;
+        boolean hasCheckout = commerceAdapter.getCheckoutAdapter() != null;
+
         if (commerceAdapter.getCatalogAdapter() != null) {
             capabilities.put("dev.ucp.shopping.catalog.search", List.of(capability(
                     "/specification/shopping/catalog/search/", "/schemas/shopping/catalog_search.json")));
             capabilities.put("dev.ucp.shopping.catalog.lookup", List.of(capability(
                     "/specification/shopping/catalog/lookup/", "/schemas/shopping/catalog_lookup.json")));
         }
-        if (commerceAdapter.getCartAdapter() != null) {
+        if (hasCart) {
             capabilities.put("dev.ucp.shopping.cart", List.of(capability(
                     "/specification/shopping/cart/", "/schemas/shopping/cart.json")));
         }
-        if (commerceAdapter.getCheckoutAdapter() != null) {
+        if (hasCheckout) {
             capabilities.put("dev.ucp.shopping.checkout", List.of(capability(
                     "/specification/shopping/checkout/", "/schemas/shopping/checkout.json")));
 
@@ -129,6 +168,39 @@ public class UcpDiscoveryController {
                         "dev.ucp.shopping.checkout",
                         ap2Config)));
             }
+
+            if (ucpProperties.getExtensions().isFulfillmentEnabled()) {
+                capabilities.put(FULFILLMENT_CAPABILITY, List.of(new Capability(
+                        UCP_VERSION,
+                        BASE_URL + "/specification/shopping/extensions/fulfillment/",
+                        BASE_URL + "/schemas/shopping/fulfillment.json",
+                        "dev.ucp.shopping.checkout",
+                        null)));
+            }
+
+            if (ucpProperties.getExtensions().isBuyerConsentEnabled()) {
+                capabilities.put(BUYER_CONSENT_CAPABILITY, List.of(new Capability(
+                        UCP_VERSION,
+                        BASE_URL + "/specification/shopping/extensions/buyer-consent/",
+                        BASE_URL + "/schemas/shopping/buyer_consent.json",
+                        "dev.ucp.shopping.checkout",
+                        null)));
+            }
+        }
+        if (ucpProperties.getExtensions().isDiscountEnabled() && (hasCheckout || hasCart)) {
+            List<String> discountParents = new ArrayList<>();
+            if (hasCheckout) {
+                discountParents.add("dev.ucp.shopping.checkout");
+            }
+            if (hasCart) {
+                discountParents.add("dev.ucp.shopping.cart");
+            }
+            capabilities.put(DISCOUNT_CAPABILITY, List.of(new Capability(
+                    UCP_VERSION,
+                    BASE_URL + "/specification/shopping/extensions/discount/",
+                    BASE_URL + "/schemas/shopping/discount.json",
+                    discountParents,
+                    null)));
         }
         if (commerceAdapter.getOrderAdapter() != null) {
             capabilities.put("dev.ucp.shopping.order", List.of(capability(
@@ -137,6 +209,21 @@ public class UcpDiscoveryController {
         if (commerceAdapter.getCustomerAdapter() != null) {
             capabilities.put("dev.ucp.common.identity_linking", List.of(capability(
                     "/specification/common/identity-linking/", "/schemas/common/identity_linking.json")));
+        }
+        AskAdapter askAdapter = commerceAdapter.getAskAdapter();
+        if (askAdapter != null) {
+            capabilities.put(COMMON_ASK_CAPABILITY, List.of(capability(
+                    "/specification/common/ask/", "/schemas/common/ask.json")));
+            if (askAdapter.supportsShoppingAsk()) {
+                capabilities.put(SHOPPING_ASK_CAPABILITY, List.of(capability(
+                        "/specification/shopping/ask/", "/schemas/common/ask.json")));
+            }
+        }
+        if (commerceAdapter.getLocationAdapter() != null) {
+            capabilities.put(LOCATION_SEARCH_CAPABILITY, List.of(capability(
+                    "/specification/common/location/search/", "/schemas/common/location_search.json")));
+            capabilities.put(LOCATION_LOOKUP_CAPABILITY, List.of(capability(
+                    "/specification/common/location/lookup/", "/schemas/common/location_lookup.json")));
         }
 
         Map<String, String> supportedVersions = resolveSupportedVersions();

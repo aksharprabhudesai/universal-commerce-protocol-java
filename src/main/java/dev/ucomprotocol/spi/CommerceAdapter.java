@@ -46,4 +46,32 @@ public interface CommerceAdapter {
      *         unsupported
      */
     CustomerAdapter getCustomerAdapter();
+
+    /**
+     * Returns the ask adapter for natural-language merchant and shopping Q&amp;A
+     * ({@code dev.ucp.common.ask} and {@code dev.ucp.shopping.ask}).
+     * <p>
+     * Defaults to {@code null} so existing implementations remain backwards
+     * compatible when natural-language Q&amp;A is not implemented.
+     *
+     * @return the ask adapter, or {@code null} if ask is unsupported
+     */
+    default AskAdapter getAskAdapter() {
+        return null;
+    }
+
+    /**
+     * Returns the location adapter for physical business location search and
+     * lookup ({@code dev.ucp.common.location.search} and
+     * {@code dev.ucp.common.location.lookup}).
+     * <p>
+     * Defaults to {@code null} so existing implementations remain backwards
+     * compatible when location discovery is not implemented.
+     *
+     * @return the location adapter, or {@code null} if location discovery is
+     *         unsupported
+     */
+    default LocationAdapter getLocationAdapter() {
+        return null;
+    }
 }

@@ -1,5 +1,6 @@
 package dev.ucomprotocol.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
@@ -14,8 +15,11 @@ import java.util.List;
 
 /**
  * Represents a checkout session in the Universal Commerce Protocol
- * ({@code dev.ucp.shopping.checkout}), optionally extended with AP2
- * cryptographic mandate metadata ({@code dev.ucp.common.payment.ap2_mandate}).
+ * ({@code dev.ucp.shopping.checkout}), optionally extended with fulfillment
+ * ({@code dev.ucp.shopping.fulfillment}), discounts
+ * ({@code dev.ucp.shopping.discount}), buyer consent
+ * ({@code dev.ucp.shopping.buyer_consent}), and AP2 cryptographic mandate
+ * metadata ({@code dev.ucp.common.payment.ap2_mandate}).
  */
 @Data
 @Builder
@@ -50,6 +54,25 @@ public class Checkout {
 
     /** ID of the order created once the checkout completes. */
     private String orderId;
+
+    /**
+     * Optional fulfillment method, destination, and selectable options
+     * ({@code dev.ucp.shopping.fulfillment}).
+     */
+    private FulfillmentInfo fulfillment;
+
+    /**
+     * Optional promotional codes and applied discounts
+     * ({@code dev.ucp.shopping.discount}).
+     */
+    private DiscountInfo discounts;
+
+    /**
+     * Optional buyer policy acknowledgments and consent decisions
+     * ({@code dev.ucp.shopping.buyer_consent}).
+     */
+    @JsonAlias("buyer_consent")
+    private BuyerConsentInfo buyerConsent;
 
     /**
      * Optional AP2 protocol extension payload carrying merchant authorization

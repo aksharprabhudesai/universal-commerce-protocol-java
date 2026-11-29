@@ -2,11 +2,13 @@ package dev.ucomprotocol.ap2;
 
 import dev.ucomprotocol.model.Cart;
 import dev.ucomprotocol.model.Checkout;
+import dev.ucomprotocol.spi.AskAdapter;
 import dev.ucomprotocol.spi.CartAdapter;
 import dev.ucomprotocol.spi.CatalogAdapter;
 import dev.ucomprotocol.spi.CheckoutAdapter;
 import dev.ucomprotocol.spi.CommerceAdapter;
 import dev.ucomprotocol.spi.CustomerAdapter;
+import dev.ucomprotocol.spi.LocationAdapter;
 import dev.ucomprotocol.spi.OrderAdapter;
 
 import java.util.ArrayList;
@@ -77,6 +79,16 @@ public class Ap2CommerceAdapter implements CommerceAdapter {
         return delegate.getCustomerAdapter();
     }
 
+    @Override
+    public AskAdapter getAskAdapter() {
+        return delegate.getAskAdapter();
+    }
+
+    @Override
+    public LocationAdapter getLocationAdapter() {
+        return delegate.getLocationAdapter();
+    }
+
     private CheckoutAdapter wrapCheckout(CheckoutAdapter raw) {
         return new CheckoutAdapter() {
             @Override
@@ -134,6 +146,9 @@ public class Ap2CommerceAdapter implements CommerceAdapter {
                 .continueUrl(source.getContinueUrl())
                 .expiresAt(source.getExpiresAt())
                 .orderId(source.getOrderId())
+                .fulfillment(source.getFulfillment())
+                .discounts(source.getDiscounts())
+                .buyerConsent(source.getBuyerConsent())
                 .ap2(mandateToAttach != null
                         ? Checkout.Ap2Data.builder().checkoutMandate(mandateToAttach).build()
                         : null)

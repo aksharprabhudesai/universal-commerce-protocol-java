@@ -1,15 +1,21 @@
 package dev.ucomprotocol.spi.mock;
 
+import dev.ucomprotocol.model.AskRequest;
+import dev.ucomprotocol.model.AskResponse;
 import dev.ucomprotocol.model.Cart;
 import dev.ucomprotocol.model.Checkout;
 import dev.ucomprotocol.model.Customer;
+import dev.ucomprotocol.model.LocationSearchRequest;
 import dev.ucomprotocol.model.Order;
 import dev.ucomprotocol.model.Product;
+import dev.ucomprotocol.model.StoreLocation;
+import dev.ucomprotocol.spi.AskAdapter;
 import dev.ucomprotocol.spi.CartAdapter;
 import dev.ucomprotocol.spi.CatalogAdapter;
 import dev.ucomprotocol.spi.CheckoutAdapter;
 import dev.ucomprotocol.spi.CommerceAdapter;
 import dev.ucomprotocol.spi.CustomerAdapter;
+import dev.ucomprotocol.spi.LocationAdapter;
 import dev.ucomprotocol.spi.OrderAdapter;
 
 import java.math.BigDecimal;
@@ -85,6 +91,7 @@ public class MockCommerceAdapter implements CommerceAdapter {
                     .currency(cart != null && cart.getCurrency() != null ? cart.getCurrency() : "USD")
                     .items(cart != null && cart.getItems() != null ? cart.getItems() : Collections.emptyList())
                     .totalAmount(cart != null ? cart.getTotalAmount() : BigDecimal.ZERO)
+                    .discounts(cart != null ? cart.getDiscounts() : null)
                     .status(Checkout.CheckoutStatus.READY_FOR_COMPLETE)
                     .build();
             checkouts.put(created.getId(), created);
@@ -106,12 +113,30 @@ public class MockCommerceAdapter implements CommerceAdapter {
 
         @Override
         public Checkout updateCheckout(String checkoutId, Checkout checkout) {
+            Checkout existing = checkouts.get(checkoutId);
             Checkout updated = Checkout.builder()
                     .id(checkoutId)
-                    .customerId(checkout != null ? checkout.getCustomerId() : null)
-                    .currency(checkout != null && checkout.getCurrency() != null ? checkout.getCurrency() : "USD")
-                    .items(checkout != null && checkout.getItems() != null ? checkout.getItems() : Collections.emptyList())
-                    .totalAmount(checkout != null ? checkout.getTotalAmount() : BigDecimal.ZERO)
+                    .customerId(checkout != null && checkout.getCustomerId() != null
+                            ? checkout.getCustomerId()
+                            : (existing != null ? existing.getCustomerId() : null))
+                    .currency(checkout != null && checkout.getCurrency() != null
+                            ? checkout.getCurrency()
+                            : (existing != null ? existing.getCurrency() : "USD"))
+                    .items(checkout != null && checkout.getItems() != null && !checkout.getItems().isEmpty()
+                            ? checkout.getItems()
+                            : (existing != null ? existing.getItems() : Collections.emptyList()))
+                    .totalAmount(checkout != null && checkout.getTotalAmount() != null
+                            ? checkout.getTotalAmount()
+                            : (existing != null ? existing.getTotalAmount() : BigDecimal.ZERO))
+                    .fulfillment(checkout != null && checkout.getFulfillment() != null
+                            ? checkout.getFulfillment()
+                            : (existing != null ? existing.getFulfillment() : null))
+                    .discounts(checkout != null && checkout.getDiscounts() != null
+                            ? checkout.getDiscounts()
+                            : (existing != null ? existing.getDiscounts() : null))
+                    .buyerConsent(checkout != null && checkout.getBuyerConsent() != null
+                            ? checkout.getBuyerConsent()
+                            : (existing != null ? existing.getBuyerConsent() : null))
                     .status(checkout != null && checkout.getStatus() != null
                             ? checkout.getStatus()
                             : Checkout.CheckoutStatus.READY_FOR_COMPLETE)
@@ -129,6 +154,9 @@ public class MockCommerceAdapter implements CommerceAdapter {
                     .currency(existing != null ? existing.getCurrency() : "USD")
                     .items(existing != null ? existing.getItems() : Collections.emptyList())
                     .totalAmount(existing != null ? existing.getTotalAmount() : null)
+                    .fulfillment(existing != null ? existing.getFulfillment() : null)
+                    .discounts(existing != null ? existing.getDiscounts() : null)
+                    .buyerConsent(existing != null ? existing.getBuyerConsent() : null)
                     .status(Checkout.CheckoutStatus.COMPLETED)
                     .orderId("mock-order-" + checkoutId)
                     .build();
@@ -145,6 +173,9 @@ public class MockCommerceAdapter implements CommerceAdapter {
                     .currency(existing != null ? existing.getCurrency() : "USD")
                     .items(existing != null ? existing.getItems() : Collections.emptyList())
                     .totalAmount(existing != null ? existing.getTotalAmount() : null)
+                    .fulfillment(existing != null ? existing.getFulfillment() : null)
+                    .discounts(existing != null ? existing.getDiscounts() : null)
+                    .buyerConsent(existing != null ? existing.getBuyerConsent() : null)
                     .status(Checkout.CheckoutStatus.CANCELED)
                     .build();
             checkouts.put(checkoutId, canceled);
@@ -191,6 +222,55 @@ public class MockCommerceAdapter implements CommerceAdapter {
         }
     };
 
+    private final AskAdapter askAdapter = request -> {
+        String query = request != null && request.getQuery() != null ? request.getQuery() : "";
+        return AskResponse.builder()
+                .answer("Mock merchant response for query: " + query)
+                .confidence(1.0)
+                .build();
+    };
+
+    private static final StoreLocation MOCK_LOCATION = StoreLocation.builder()
+            .id("mock-location-1")
+            .name("Mock Flagship Store")
+            .streetAddress("100 Market St")
+            .city("San Francisco")
+            .region("CA")
+            .postalCode("94105")
+            .country("US")
+            .latitude(37.7936)
+            .longitude(-122.3958)
+            .timezone("America/Los_Angeles")
+            .pickupSupported(true)
+            .build();
+
+    private final LocationAdapter locationAdapter = new LocationAdapter() {
+        @Override
+        public List<StoreLocation> searchLocations(LocationSearchRequest request) {
+            return List.of(MOCK_LOCATION);
+        }
+
+        @Override
+        public Optional<StoreLocation> getLocationById(String locationId) {
+            if (locationId == null || locationId.isBlank()) {
+                return Optional.empty();
+            }
+            return Optional.of(StoreLocation.builder()
+                    .id(locationId)
+                    .name(MOCK_LOCATION.getName())
+                    .streetAddress(MOCK_LOCATION.getStreetAddress())
+                    .city(MOCK_LOCATION.getCity())
+                    .region(MOCK_LOCATION.getRegion())
+                    .postalCode(MOCK_LOCATION.getPostalCode())
+                    .country(MOCK_LOCATION.getCountry())
+                    .latitude(MOCK_LOCATION.getLatitude())
+                    .longitude(MOCK_LOCATION.getLongitude())
+                    .timezone(MOCK_LOCATION.getTimezone())
+                    .pickupSupported(MOCK_LOCATION.getPickupSupported())
+                    .build());
+        }
+    };
+
     @Override
     public CatalogAdapter getCatalogAdapter() {
         return catalogAdapter;
@@ -214,5 +294,15 @@ public class MockCommerceAdapter implements CommerceAdapter {
     @Override
     public CustomerAdapter getCustomerAdapter() {
         return customerAdapter;
+    }
+
+    @Override
+    public AskAdapter getAskAdapter() {
+        return askAdapter;
+    }
+
+    @Override
+    public LocationAdapter getLocationAdapter() {
+        return locationAdapter;
     }
 }
