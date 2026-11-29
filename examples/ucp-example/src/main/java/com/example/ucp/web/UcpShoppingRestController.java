@@ -1,13 +1,21 @@
 package com.example.ucp.web;
 
 import com.example.ucp.ap2.DemoAp2WalletService;
+import com.example.ucp.security.DemoHttpSignatureService;
 import dev.ucomprotocol.ap2.Ap2MandateException;
 import dev.ucomprotocol.ap2.JwkKey;
+import dev.ucomprotocol.model.AskRequest;
+import dev.ucomprotocol.model.AskResponse;
+import dev.ucomprotocol.model.BuyerConsentInfo;
 import dev.ucomprotocol.model.Cart;
 import dev.ucomprotocol.model.Checkout;
 import dev.ucomprotocol.model.Customer;
+import dev.ucomprotocol.model.DiscountInfo;
+import dev.ucomprotocol.model.FulfillmentInfo;
+import dev.ucomprotocol.model.LocationSearchRequest;
 import dev.ucomprotocol.model.Order;
 import dev.ucomprotocol.model.Product;
+import dev.ucomprotocol.model.StoreLocation;
 import dev.ucomprotocol.spi.CommerceAdapter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -30,9 +38,10 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 
 /**
- * REST transport binding ({@code /ucp/v1}) exposing all UCP capabilities
- * (including AP2 Mandates checkout verification when {@code ucp.ap2.enabled=true})
- * backed by the configured {@link CommerceAdapter}.
+ * REST transport binding ({@code /ucp/v1}) exposing all UCP 2026-08-25
+ * capabilities (catalog, cart, checkout + extensions, ask, locations, orders,
+ * identity linking, AP2 mandates, and RFC 9421 demo signing) backed by the
+ * configured {@link CommerceAdapter}.
  */
 @RestController
 @RequestMapping("/ucp/v1")
@@ -40,12 +49,113 @@ public class UcpShoppingRestController {
 
     private final CommerceAdapter commerceAdapter;
     private final DemoAp2WalletService demoWalletService;
+    private final DemoHttpSignatureService demoSignatureService;
 
     public UcpShoppingRestController(
             CommerceAdapter commerceAdapter,
-            ObjectProvider<DemoAp2WalletService> demoWalletProvider) {
+            ObjectProvider<DemoAp2WalletService> demoWalletProvider,
+            ObjectProvider<DemoHttpSignatureService> demoSignatureProvider) {
         this.commerceAdapter = commerceAdapter;
         this.demoWalletService = demoWalletProvider.getIfAvailable();
+        this.demoSignatureService = demoSignatureProvider.getIfAvailable();
+    }
+
+    // --- Ask (dev.ucp.common.ask & dev.ucp.shopping.ask) ---
+
+    @PostMapping("/ask")
+    public AskResponse askMerchant(@RequestBody AskRequest request) {
+        if (commerceAdapter.getAskAdapter() == null) {
+            throw new IllegalStateException("Ask capability is not enabled on this adapter");
+        }
+        if (request == null || request.getQuery() == null || request.getQuery().isBlank()) {
+            throw new IllegalArgumentException("query is required");
+        }
+        return commerceAdapter.getAskAdapter().ask(request);
+    }
+
+    @GetMapping("/ask")
+    public AskResponse askMerchantGet(
+            @RequestParam(name = "q") String query,
+            @RequestParam(name = "productId", required = false) String productId,
+            @RequestParam(name = "conversationId", required = false) String conversationId) {
+        if (commerceAdapter.getAskAdapter() == null) {
+            throw new IllegalStateException("Ask capability is not enabled on this adapter");
+        }
+        return commerceAdapter.getAskAdapter().ask(AskRequest.builder()
+                .query(query)
+                .productId(productId)
+                .conversationId(conversationId)
+                .build());
+    }
+
+    // --- Locations (dev.ucp.common.location.search & dev.ucp.common.location.lookup) ---
+
+    @GetMapping("/locations")
+    public Map<String, Object> searchLocationsGet(
+            @RequestParam(name = "q", required = false) String query,
+            @RequestParam(name = "city", required = false) String city,
+            @RequestParam(name = "region", required = false) String region,
+            @RequestParam(name = "postalCode", required = false) String postalCode,
+            @RequestParam(name = "country", required = false) String country,
+            @RequestParam(name = "lat", required = false) Double latitude,
+            @RequestParam(name = "lon", required = false) Double longitude,
+            @RequestParam(name = "radiusKm", required = false) Double radiusKm,
+            @RequestParam(name = "pickupOnly", required = false) Boolean pickupOnly,
+            @RequestParam(name = "limit", required = false) Integer limit) {
+        if (commerceAdapter.getLocationAdapter() == null) {
+            throw new IllegalStateException("Location capability is not enabled on this adapter");
+        }
+        List<StoreLocation> matches = commerceAdapter.getLocationAdapter().searchLocations(
+                LocationSearchRequest.builder()
+                        .query(query)
+                        .city(city)
+                        .region(region)
+                        .postalCode(postalCode)
+                        .country(country)
+                        .latitude(latitude)
+                        .longitude(longitude)
+                        .radiusKm(radiusKm)
+                        .pickupOnly(pickupOnly)
+                        .limit(limit)
+                        .build());
+        return Map.of("items", matches, "count", matches.size());
+    }
+
+    @PostMapping("/locations/search")
+    public Map<String, Object> searchLocationsPost(@RequestBody(required = false) LocationSearchRequest request) {
+        if (commerceAdapter.getLocationAdapter() == null) {
+            throw new IllegalStateException("Location capability is not enabled on this adapter");
+        }
+        List<StoreLocation> matches = commerceAdapter.getLocationAdapter().searchLocations(request);
+        return Map.of("items", matches, "count", matches.size());
+    }
+
+    @GetMapping("/locations/{id}")
+    public StoreLocation getLocation(@PathVariable String id) {
+        if (commerceAdapter.getLocationAdapter() == null) {
+            throw new IllegalStateException("Location capability is not enabled on this adapter");
+        }
+        return commerceAdapter.getLocationAdapter()
+                .getLocationById(id)
+                .orElseThrow(() -> new NoSuchElementException("Location not found: " + id));
+    }
+
+    @PostMapping("/locations/lookup")
+    public Map<String, Object> lookupLocations(@RequestBody LocationLookupRequest request) {
+        if (commerceAdapter.getLocationAdapter() == null) {
+            throw new IllegalStateException("Location capability is not enabled on this adapter");
+        }
+        List<String> ids = new ArrayList<>();
+        if (request != null) {
+            if (request.id() != null && !request.id().isBlank()) {
+                ids.add(request.id());
+            }
+            if (request.ids() != null) {
+                ids.addAll(request.ids());
+            }
+        }
+        List<StoreLocation> matches = commerceAdapter.getLocationAdapter().getLocationsByIds(ids);
+        return Map.of("items", matches, "count", matches.size());
     }
 
     // --- Catalog (dev.ucp.shopping.catalog.search & lookup) ---
@@ -154,7 +264,7 @@ public class UcpShoppingRestController {
         return current;
     }
 
-    // --- Checkout (dev.ucp.shopping.checkout + dev.ucp.common.payment.ap2_mandate) ---
+    // --- Checkout (dev.ucp.shopping.checkout + extensions + ap2_mandate) ---
 
     @PostMapping("/checkout-sessions")
     public ResponseEntity<Checkout> createCheckout(@RequestBody CreateCheckoutRequest request) {
@@ -184,6 +294,22 @@ public class UcpShoppingRestController {
     @PutMapping("/checkout-sessions/{id}")
     public Checkout updateCheckout(@PathVariable String id, @RequestBody Checkout update) {
         return commerceAdapter.getCheckoutAdapter().updateCheckout(id, update);
+    }
+
+    @PatchMapping("/checkout-sessions/{id}/extensions")
+    public Checkout updateCheckoutExtensions(
+            @PathVariable String id,
+            @RequestBody CheckoutExtensionsUpdateRequest request) {
+        DiscountInfo discountInfo = request.discounts();
+        if (discountInfo == null && request.promoCodes() != null) {
+            discountInfo = DiscountInfo.builder().codes(request.promoCodes()).build();
+        }
+        Checkout patch = Checkout.builder()
+                .fulfillment(request.fulfillment())
+                .discounts(discountInfo)
+                .buyerConsent(request.buyerConsent())
+                .build();
+        return commerceAdapter.getCheckoutAdapter().updateCheckout(id, patch);
     }
 
     @PostMapping("/checkout-sessions/{id}/complete")
@@ -225,6 +351,28 @@ public class UcpShoppingRestController {
             throw new IllegalArgumentException("checkoutId is required");
         }
         return demoWalletService.signCheckoutMandate(request.checkoutId());
+    }
+
+    // --- RFC 9421 HTTP Message Signatures Demo Helper (active when ucp.signatures.enabled=true) ---
+
+    @GetMapping("/signatures/demo-key")
+    public JwkKey getDemoHttpSignatureKey() {
+        if (demoSignatureService == null) {
+            throw new IllegalStateException("HTTP signatures are currently disabled (ucp.signatures.enabled=false)");
+        }
+        return demoSignatureService.getPublicJwk();
+    }
+
+    @PostMapping("/signatures/demo-sign")
+    public Map<String, Object> demoSignHttpRequest(@RequestBody DemoSignHttpRequest request) {
+        if (demoSignatureService == null) {
+            throw new IllegalStateException("HTTP signatures are currently disabled (ucp.signatures.enabled=false)");
+        }
+        return demoSignatureService.signHttpRequest(
+                request != null ? request.method() : "POST",
+                request != null ? request.targetUri() : null,
+                request != null ? request.body() : null,
+                request != null ? request.contentType() : null);
     }
 
     // --- Orders (dev.ucp.shopping.order) ---
@@ -299,6 +447,9 @@ public class UcpShoppingRestController {
     public record CatalogLookupRequest(String id, List<String> ids) {
     }
 
+    public record LocationLookupRequest(String id, List<String> ids) {
+    }
+
     public record LineItemInput(String productId, Integer quantity) {
     }
 
@@ -311,10 +462,20 @@ public class UcpShoppingRestController {
     public record CreateCheckoutRequest(String cartId, String customerId, List<LineItemInput> items) {
     }
 
+    public record CheckoutExtensionsUpdateRequest(
+            FulfillmentInfo fulfillment,
+            DiscountInfo discounts,
+            List<String> promoCodes,
+            BuyerConsentInfo buyerConsent) {
+    }
+
     public record CompleteCheckoutRequest(Checkout.Ap2Data ap2, String checkoutMandate) {
     }
 
     public record SignMandateRequest(String checkoutId) {
+    }
+
+    public record DemoSignHttpRequest(String method, String targetUri, String body, String contentType) {
     }
 
     public record CreateOrderRequest(String cartId) {

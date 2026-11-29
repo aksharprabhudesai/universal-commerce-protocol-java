@@ -2,11 +2,17 @@ package com.example.ucp.mcp;
 
 import com.example.ucp.ap2.DemoAp2WalletService;
 import dev.ucomprotocol.ap2.Ap2MandateException;
+import dev.ucomprotocol.model.AskRequest;
+import dev.ucomprotocol.model.BuyerConsentInfo;
 import dev.ucomprotocol.model.Cart;
 import dev.ucomprotocol.model.Checkout;
 import dev.ucomprotocol.model.Customer;
+import dev.ucomprotocol.model.DiscountInfo;
+import dev.ucomprotocol.model.FulfillmentInfo;
+import dev.ucomprotocol.model.LocationSearchRequest;
 import dev.ucomprotocol.model.Order;
 import dev.ucomprotocol.model.Product;
+import dev.ucomprotocol.model.StoreLocation;
 import dev.ucomprotocol.spi.CommerceAdapter;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -19,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,7 +36,8 @@ import java.util.NoSuchElementException;
  * Model Context Protocol (MCP) Streamable HTTP JSON-RPC 2.0 server endpoint
  * ({@code /ucp/mcp}) allowing any MCP-capable AI agent (Claude Code, Claude
  * Desktop, Cursor, Gemini CLI, Antigravity, etc.) to discover and invoke UCP
- * shopping, AP2 cryptographic checkout mandates, and identity capabilities.
+ * shopping, Ask Q&amp;A, physical store locations, checkout extensions, AP2
+ * cryptographic checkout mandates, and identity capabilities.
  */
 @RestController
 @RequestMapping("/ucp/mcp")
@@ -98,7 +106,7 @@ public class UcpMcpController {
                 : DEFAULT_PROTOCOL_VERSION;
 
         String ap2Note = demoWalletService != null
-                ? " AP2 Mandates are active: sign a checkout mandate via sign_ap2_checkout_mandate before calling complete_checkout."
+                ? " AP2 Mandates are active: apply any checkout extensions first, then sign a checkout mandate via sign_ap2_checkout_mandate before calling complete_checkout."
                 : "";
 
         return Map.of(
@@ -106,9 +114,9 @@ public class UcpMcpController {
                 "capabilities", Map.of("tools", Map.of()),
                 "serverInfo", Map.of(
                         "name", "ucp-java-sample-store",
-                        "version", "0.4.0"),
+                        "version", "0.5.0"),
                 "instructions",
-                "Universal Commerce Protocol (UCP 2026-08-25) sample store. Search the catalog, manage carts, run checkout sessions, inspect orders, and manage customer identities."
+                "Universal Commerce Protocol (UCP 2026-08-25) sample store. Ask natural-language questions, search physical store locations, browse the catalog, manage carts, configure fulfillment/promo codes/consent on checkout sessions, inspect orders, and manage customer identities."
                         + ap2Note);
     }
 
@@ -143,6 +151,40 @@ public class UcpMcpController {
 
     private Object executeTool(String name, Map<String, Object> args) {
         return switch (name) {
+            case "ask_merchant" -> {
+                if (commerceAdapter.getAskAdapter() == null) {
+                    throw new IllegalStateException("Ask capability is disabled");
+                }
+                String query = requireString(args, "query");
+                yield commerceAdapter.getAskAdapter().ask(AskRequest.builder()
+                        .query(query)
+                        .productId(stringArg(args, "productId"))
+                        .conversationId(stringArg(args, "conversationId"))
+                        .build());
+            }
+            case "search_locations" -> {
+                if (commerceAdapter.getLocationAdapter() == null) {
+                    throw new IllegalStateException("Location capability is disabled");
+                }
+                List<StoreLocation> matches = commerceAdapter.getLocationAdapter().searchLocations(
+                        LocationSearchRequest.builder()
+                                .query(stringArg(args, "query"))
+                                .city(stringArg(args, "city"))
+                                .postalCode(stringArg(args, "postalCode"))
+                                .country(stringArg(args, "country"))
+                                .pickupOnly(boolArg(args, "pickupOnly"))
+                                .build());
+                yield Map.of("items", matches, "count", matches.size());
+            }
+            case "lookup_location" -> {
+                if (commerceAdapter.getLocationAdapter() == null) {
+                    throw new IllegalStateException("Location capability is disabled");
+                }
+                String locationId = requireString(args, "locationId");
+                yield commerceAdapter.getLocationAdapter()
+                        .getLocationById(locationId)
+                        .orElseThrow(() -> new NoSuchElementException("Location not found: " + locationId));
+            }
             case "search_catalog" -> {
                 String category = stringArg(args, "category");
                 String query = stringArg(args, "query");
@@ -210,6 +252,64 @@ public class UcpMcpController {
                         .build();
                 yield commerceAdapter.getCheckoutAdapter().updateCheckout(checkoutId, patch);
             }
+            case "apply_checkout_extensions" -> {
+                String checkoutId = requireString(args, "checkoutId");
+                String promoCode = stringArg(args, "promoCode");
+                List<String> promoCodes = stringListArg(args, "promoCodes");
+                if (promoCodes == null && promoCode != null && !promoCode.isBlank()) {
+                    promoCodes = List.of(promoCode);
+                }
+                DiscountInfo discountInfo = promoCodes != null
+                        ? DiscountInfo.builder().codes(promoCodes).build()
+                        : null;
+
+                String fulfillmentMethod = stringArg(args, "fulfillmentMethod");
+                String selectedOptionId = stringArg(args, "selectedOptionId");
+                String pickupLocationId = stringArg(args, "pickupLocationId");
+                String city = stringArg(args, "shippingCity");
+                String postalCode = stringArg(args, "shippingPostalCode");
+                FulfillmentInfo fulfillmentInfo = null;
+                if (fulfillmentMethod != null || selectedOptionId != null || pickupLocationId != null || city != null) {
+                    FulfillmentInfo.DestinationAddress dest = (city != null || postalCode != null)
+                            ? FulfillmentInfo.DestinationAddress.builder()
+                                    .recipientName(stringArg(args, "recipientName"))
+                                    .streetLine1(stringArg(args, "shippingStreet"))
+                                    .city(city)
+                                    .postalCode(postalCode)
+                                    .country(stringArg(args, "shippingCountry") != null
+                                            ? stringArg(args, "shippingCountry")
+                                            : "US")
+                                    .build()
+                            : null;
+                    fulfillmentInfo = FulfillmentInfo.builder()
+                            .method(fulfillmentMethod)
+                            .selectedOptionId(selectedOptionId)
+                            .locationId(pickupLocationId)
+                            .destination(dest)
+                            .instructions(stringArg(args, "instructions"))
+                            .build();
+                }
+
+                Boolean termsAccepted = boolArg(args, "termsAccepted");
+                Boolean privacyAccepted = boolArg(args, "privacyAccepted");
+                Boolean marketingOptIn = boolArg(args, "marketingOptIn");
+                BuyerConsentInfo consentInfo = (termsAccepted != null || privacyAccepted != null || marketingOptIn != null)
+                        ? BuyerConsentInfo.builder()
+                                .termsAccepted(termsAccepted)
+                                .privacyAccepted(privacyAccepted)
+                                .marketingOptIn(marketingOptIn)
+                                .consentedAt(Instant.now())
+                                .policyVersion("2026-08")
+                                .build()
+                        : null;
+
+                Checkout patch = Checkout.builder()
+                        .discounts(discountInfo)
+                        .fulfillment(fulfillmentInfo)
+                        .buyerConsent(consentInfo)
+                        .build();
+                yield commerceAdapter.getCheckoutAdapter().updateCheckout(checkoutId, patch);
+            }
             case "sign_ap2_checkout_mandate" -> {
                 if (demoWalletService == null) {
                     throw new IllegalStateException("AP2 is disabled (ucp.ap2.enabled=false)");
@@ -254,6 +354,30 @@ public class UcpMcpController {
 
     private List<Map<String, Object>> buildToolDefinitions() {
         List<Map<String, Object>> tools = new ArrayList<>();
+        if (commerceAdapter.getAskAdapter() != null) {
+            tools.add(tool("ask_merchant",
+                    "Ask natural-language questions about products, store hours, pickup locations, shipping options, promo codes (WELCOME10, COFFEE20), or AP2 mandates.",
+                    Map.of(
+                            "query", prop("string", "Natural-language question for the merchant"),
+                            "productId", prop("string", "Optional product ID for product-scoped Q&A"),
+                            "conversationId", prop("string", "Optional conversation ID for multi-turn context")),
+                    List.of("query")));
+        }
+        if (commerceAdapter.getLocationAdapter() != null) {
+            tools.add(tool("search_locations",
+                    "Search physical flagship store and roastery pickup locations by keyword, city, postal code, country, or pickup support.",
+                    Map.of(
+                            "query", prop("string", "Search query (e.g. 'San Francisco', 'SoHo', 'Pike')"),
+                            "city", prop("string", "Optional city filter"),
+                            "postalCode", prop("string", "Optional postal code filter"),
+                            "country", prop("string", "Optional ISO country code (e.g. 'US')"),
+                            "pickupOnly", prop("boolean", "Filter to stores supporting in-store pickup")),
+                    List.of()));
+            tools.add(tool("lookup_location",
+                    "Look up full operating hours, coordinates, and pickup capabilities for a store location by ID.",
+                    Map.of("locationId", prop("string", "Location ID (e.g. 'loc-sf-flagship', 'loc-sea-roastery', 'loc-nyc-soho')")),
+                    List.of("locationId")));
+        }
         tools.add(tool("search_catalog",
                 "Search the product catalog by keyword query or filter by category (coffee, electronics, accessories). Omit query to list all products.",
                 Map.of(
@@ -290,7 +414,7 @@ public class UcpMcpController {
                 Map.of("cartId", prop("string", "Cart ID to convert into a checkout session")),
                 List.of("cartId")));
         tools.add(tool("get_checkout",
-                "Get the status, line items, totals, and AP2 merchant signature of a checkout session.",
+                "Get the status, line items, totals, extensions, and AP2 merchant signature of a checkout session.",
                 Map.of("checkoutId", prop("string", "Checkout session ID")),
                 List.of("checkoutId")));
         tools.add(tool("update_checkout",
@@ -299,6 +423,19 @@ public class UcpMcpController {
                         "checkoutId", prop("string", "Checkout session ID"),
                         "customerId", prop("string", "Customer ID"),
                         "currency", prop("string", "ISO 4217 currency code")),
+                List.of("checkoutId")));
+        tools.add(tool("apply_checkout_extensions",
+                "Apply UCP 2026-08-25 checkout extensions: promo codes (WELCOME10, COFFEE20), fulfillment method/option/pickup location, and buyer consent.",
+                Map.of(
+                        "checkoutId", prop("string", "Checkout session ID"),
+                        "promoCode", prop("string", "Optional promo code (e.g. 'WELCOME10' or 'COFFEE20')"),
+                        "fulfillmentMethod", prop("string", "Optional method: 'shipping' or 'pickup'"),
+                        "selectedOptionId", prop("string", "Optional fulfillment option ID ('ship-standard', 'ship-express', 'pickup-store')"),
+                        "pickupLocationId", prop("string", "Optional store location ID when method is 'pickup' (e.g. 'loc-sf-flagship')"),
+                        "shippingCity", prop("string", "Optional destination city when method is 'shipping'"),
+                        "shippingPostalCode", prop("string", "Optional destination postal code"),
+                        "termsAccepted", prop("boolean", "Whether buyer accepts terms of service"),
+                        "privacyAccepted", prop("boolean", "Whether buyer accepts privacy policy")),
                 List.of("checkoutId")));
         if (demoWalletService != null) {
             tools.add(tool("sign_ap2_checkout_mandate",
@@ -384,6 +521,25 @@ public class UcpMcpController {
     private static String stringArg(Map<String, Object> map, String key) {
         Object val = map.get(key);
         return val != null ? String.valueOf(val) : null;
+    }
+
+    private static List<String> stringListArg(Map<String, Object> map, String key) {
+        Object val = map.get(key);
+        if (val instanceof List<?> list) {
+            return list.stream().filter(o -> o != null).map(String::valueOf).toList();
+        }
+        return null;
+    }
+
+    private static Boolean boolArg(Map<String, Object> map, String key) {
+        Object val = map.get(key);
+        if (val instanceof Boolean b) {
+            return b;
+        }
+        if (val instanceof String s && !s.isBlank()) {
+            return Boolean.parseBoolean(s);
+        }
+        return null;
     }
 
     private static String requireString(Map<String, Object> map, String key) {
