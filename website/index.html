@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UCP Java - Spring Boot Starter</title>
+    <title>UCP Java - Spring Boot Starter for Universal Commerce Protocol 2026-08-25</title>
+    <meta name="description" content="UCP Java (dev.ucomprotocol:ucp-spring-boot-starter:0.5.0) is the Spring Boot 4 starter for Universal Commerce Protocol 2026-08-25: Catalog, Cart, Checkout, Order, Identity Linking, Ask Q&amp;A, Store Locations, Checkout Extensions, AP2 Mandates, and RFC 9421 HTTP Message Signatures.">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
         rel="stylesheet">
@@ -28,12 +29,12 @@
 
     <main>
         <section class="hero">
-            <span class="badge">v0.5.0 &middot; UCP 2026-08-25 &middot; Ask &amp; Locations &middot; RFC 9421 &amp; AP2 &middot; Spring Boot 4</span>
+            <span class="badge">v0.5.0 &middot; UCP 2026-08-25 &middot; Ask &amp; Locations &middot; Extensions &middot; RFC 9421 &amp; AP2 &middot; Spring Boot 4</span>
             <h1>Universal Commerce Protocol</h1>
-            <p class="hero-subtitle">The standard for building agent-ready commerce applications on the JVM. Decouple your business
-                logic from backend implementation details.</p>
+            <p class="hero-subtitle">The open standard for building cryptographically verifiable, agent-ready commerce applications on the JVM. Decouple your storefront logic from backend implementation details.</p>
             <div class="hero-buttons">
                 <a href="#get-started" class="cta-button">Get Started →</a>
+                <a href="post-ucp-java-0-5-0-release.html" class="cta-button secondary">What's New in v0.5.0</a>
                 <a href="post-testing-with-ai-agents.html" class="cta-button secondary">Test with AI Agents</a>
                 <a href="https://github.com/aksharprabhudesai/universal-commerce-protocol-java" class="cta-button secondary"
                     target="_blank" rel="noopener noreferrer">View on GitHub</a>
@@ -42,76 +43,98 @@
 
         <section class="container explanation">
             <div class="content-block">
-                <h2>What is UCP?</h2>
-                <p>The Universal Commerce Protocol (UCP) is an open standard that defines a unified interface for
-                    commerce operations. It abstracts away the complexity of different e-commerce backends (Shopify,
-                    Magento, Salesforce, etc.) into a single, consistent API.</p>
-                <p><strong>UCP Java</strong> is the Spring Boot 4 starter for the JVM, aligned with UCP specification
-                    <code>2026-08-25</code>. It provides:</p>
+                <h2>What is UCP Java?</h2>
+                <p>The Universal Commerce Protocol (UCP) is an open specification that defines a unified, machine-discoverable interface for agentic and multi-platform commerce. It abstracts the complexity of heterogeneous e-commerce backends (Shopify, Magento, Commercetools, custom microservices) into a single protocol surface.</p>
+                <p><strong>UCP Java</strong> (<code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code>) is the Spring Boot 4 starter for the JVM, implementing the full UCP <code>2026-08-25</code> specification:</p>
                 <ul class="feature-list">
-                    <li>A unified domain model (<code>Product</code>, <code>Cart</code>, <code>Checkout</code>,
-                        <code>Order</code>, <code>Customer</code>, <code>AskRequest</code>/<code>AskResponse</code>, <code>StoreLocation</code>, and checkout extensions)</li>
-                    <li>Standardized Service Provider Interfaces (SPIs) including <code>AskAdapter</code> and <code>LocationAdapter</code> with Resilience4j circuit breakers &amp; retries</li>
-                    <li>Automatic discovery at <code>/.well-known/ucp</code> advertising REST, MCP, A2A, Embedded transports, shopping extensions (<code>fulfillment</code>, <code>discount</code>, <code>buyer_consent</code>), and public <code>EC</code>/<code>OKP</code> signing <code>keys[]</code></li>
-                    <li>Configuration-driven <strong>AP2 Mandates</strong> (<code>ucp.ap2.enabled=true</code>) and <strong>RFC 9421 HTTP Message Signatures</strong> (<code>ucp.signatures.enabled=true</code>)</li>
-                    <li>A runnable, stateful sample storefront (<code>examples/ucp-example</code>) with 21 MCP tools ready for any AI agent</li>
+                    <li><strong>Complete Core Commerce SPIs:</strong> Standardized models and adapters for <strong>Catalog</strong> (<code>dev.ucp.shopping.catalog.search</code> &amp; <code>lookup</code>), <strong>Cart</strong> (<code>dev.ucp.shopping.cart</code>), <strong>Checkout</strong> (<code>dev.ucp.shopping.checkout</code>), <strong>Order</strong> (<code>dev.ucp.shopping.order</code>), and <strong>Identity Linking</strong> (<code>dev.ucp.common.identity_linking</code>).</li>
+                    <li><strong>Natural-Language Ask &amp; Physical Locations:</strong> First-class <code>AskAdapter</code> (<code>dev.ucp.common.ask</code> &amp; <code>dev.ucp.shopping.ask</code>) for read-only grounded Q&amp;A and <code>LocationAdapter</code> (<code>dev.ucp.common.location.search</code> &amp; <code>dev.ucp.common.location.lookup</code>) for spatial store/pickup discovery.</li>
+                    <li><strong>Shopping Checkout &amp; Cart Extensions:</strong> Opt-in <code>ucp.extensions.*</code> support for <code>FulfillmentInfo</code> (<code>dev.ucp.shopping.fulfillment</code>), multi-parent <code>DiscountInfo</code> (<code>dev.ucp.shopping.discount</code>), and <code>BuyerConsentInfo</code> (<code>dev.ucp.shopping.buyer_consent</code>).</li>
+                    <li><strong>AP2 Cryptographic Mandates (<code>ES256</code> &amp; <code>Ed25519</code>):</strong> Turnkey <code>ucp.ap2.*</code> signing of RFC 8785 JCS checkouts via detached JWS (<code>ap2.merchant_authorization</code>) and verification of <code>SD-JWT+kb</code> credentials (<code>ap2.checkout_mandate</code>) across NIST EC and RFC 8037 <code>OKP</code> (<code>Ed25519</code> / <code>EdDSA</code>) keys.</li>
+                    <li><strong>RFC 9421 HTTP Message Signatures &amp; Content-Digest:</strong> Built-in <code>HttpMessageSignatureService</code> and repeatable cached-body <code>UcpSignatureVerificationFilter</code> (<code>ucp.signatures.*</code>) enforcing RFC 9421 request signatures and RFC 9530 <code>Content-Digest</code> body integrity in permissive or strict modes.</li>
+                    <li><strong>Strict <code>2026-08-25</code> Discovery Compliance:</strong> Exposes <code>/.well-known/ucp</code> with required <code>services</code> and <code>payment_handlers</code> registries, optional <code>supported_versions</code>, multi-parent capability <code>extends</code>, and top-level <code>EC</code>/<code>OKP</code> public <code>keys[]</code>.</li>
+                    <li><strong>Runnable AI-Agent Reference Storefront:</strong> Ships with <code>examples/ucp-example</code> exposing <strong>21 MCP tools</strong> over <code>/ucp/mcp</code>, REST endpoints at <code>/ucp/v1/*</code>, and an A2A Agent Card at <code>/.well-known/agent-card.json</code>.</li>
                 </ul>
+            </div>
+        </section>
+
+        <section class="container capabilities">
+            <h2>UCP 2026-08-25 Capabilities in v0.5.0</h2>
+            <div class="grid three-col" style="margin-top: 2rem;">
+                <div class="card">
+                    <h3>🛍️ Catalog, Cart, Checkout &amp; Order</h3>
+                    <p>Unified POJOs (<code>Product</code>, <code>Cart</code>, <code>Checkout</code>, <code>Order</code>, <code>Customer</code>) and SPIs (<code>CatalogAdapter</code>, <code>CartAdapter</code>, <code>CheckoutAdapter</code>, <code>OrderAdapter</code>, <code>CustomerAdapter</code>) guarded by Resilience4j retries and circuit breakers.</p>
+                </div>
+                <div class="card">
+                    <h3>💬 Grounded Ask Q&amp;A</h3>
+                    <p>Implement <code>AskAdapter</code> to advertise <code>dev.ucp.common.ask</code> and <code>dev.ucp.shopping.ask</code>. Answer buyer and agent questions with citations, links, matched product IDs, and multi-turn conversation tokens—strictly read-only.</p>
+                </div>
+                <div class="card">
+                    <h3>📍 Store Location Search &amp; Lookup</h3>
+                    <p>Implement <code>LocationAdapter</code> for <code>dev.ucp.common.location.search</code> and <code>dev.ucp.common.location.lookup</code> with WGS 84 radius filtering, timezone-aware operating hours, curbside pickup flags, and deduplicated batch lookups.</p>
+                </div>
+                <div class="card">
+                    <h3>📦 Checkout &amp; Cart Extensions</h3>
+                    <p>Enable <code>dev.ucp.shopping.fulfillment</code>, multi-parent <code>dev.ucp.shopping.discount</code>, and <code>dev.ucp.shopping.buyer_consent</code> via <code>ucp.extensions.*</code>—automatically included in RFC 8785 JCS checkout signatures.</p>
+                </div>
+                <div class="card">
+                    <h3>🔐 AP2 Mandates (<code>ES256</code> / <code>Ed25519</code>)</h3>
+                    <p>Set <code>ucp.ap2.enabled=true</code> to wrap your adapter in <code>Ap2CommerceAdapter</code>, attach detached JWS <code>ap2.merchant_authorization</code> proofs, publish <code>EC</code>/<code>OKP</code> JWKs in <code>keys[]</code>, and enforce <code>SD-JWT+kb</code> mandates.</p>
+                </div>
+                <div class="card">
+                    <h3>✍️ RFC 9421 HTTP Signatures</h3>
+                    <p>Enable <code>ucp.signatures.enabled=true</code> to register <code>HttpMessageSignatureService</code> and <code>UcpSignatureVerificationFilter</code> for RFC 9421 <code>Signature</code> / <code>Signature-Input</code> and RFC 9530 <code>Content-Digest</code> verification.</p>
+                </div>
             </div>
         </section>
 
         <section class="container audience">
             <h2>Who is this for?</h2>
-            <div class="grid three-col">
+            <div class="grid three-col" style="margin-top: 2rem;">
                 <div class="card">
                     <h3>🤖 Agentic Commerce</h3>
                     <p>Make your storefront immediately discoverable and operable by AI agents via
                         <code>/.well-known/ucp</code>, Model Context Protocol (MCP), REST, and Agent-to-Agent (A2A)
-                        transports.</p>
+                        transports with cryptographic AP2 and RFC 9421 verification.</p>
                 </div>
                 <div class="card">
                     <h3>🚀 Platform Builders</h3>
-                    <p>Building a SaaS that needs to integrate with your customers' existing stores? Write your
-                        integration once against UCP and support every major commerce backend instantly.</p>
+                    <p>Building a SaaS or AI shopping assistant that integrates with merchant stores? Write your
+                        integration once against UCP Java SPIs and support every major commerce backend cleanly.</p>
                 </div>
                 <div class="card">
                     <h3>🏢 Enterprise Teams</h3>
-                    <p>Migrating from a monolith to microservices or unifying multiple brands? Use UCP as an
-                        anti-corruption layer to standardize commerce logic across your organization.</p>
+                    <p>Migrating from a monolith to microservices or unifying multiple retail brands? Use UCP Java as a
+                        resilient anti-corruption layer standardizing commerce, store locations, and checkout flows.</p>
                 </div>
             </div>
         </section>
 
         <section class="container features">
-            <h2>Why UCP?</h2>
-            <div class="grid">
+            <h2>Why UCP Java?</h2>
+            <div class="grid" style="margin-top: 2rem;">
                 <div class="card">
-                    <h3>⚡ Unified Domain Model</h3>
-                    <p>Stop mapping JSON manually. Use standardized <code>Product</code>, <code>Cart</code>,
-                        <code>Checkout</code>, <code>Order</code>, and <code>Customer</code> POJOs across any backend.
-                    </p>
+                    <h3>⚡ Spring Boot 4 Native</h3>
+                    <p>Zero-boilerplate auto-configuration with full IDE property completion metadata, Jackson 3 support, and optional Servlet WebMVC (<code>compileOnly</code>) so non-web and reactive apps stay lightweight.</p>
                 </div>
                 <div class="card">
-                    <h3>🔧 Spring Boot 4 Native</h3>
-                    <p>Zero-boilerplate auto-configuration with IDE metadata. Add the starter, define your properties,
-                        and inject <code>CommerceAdapter</code>.</p>
+                    <h3>🧭 Spec-Compliant Discovery</h3>
+                    <p>Conforms strictly to <code>ucp.json#/$defs/business_schema</code> (<code>2026-08-25</code>), emitting <code>services</code>, <code>payment_handlers</code>, optional <code>supported_versions</code>, dynamic <code>capabilities</code>, and RFC 7517 / RFC 8037 <code>keys[]</code>.</p>
                 </div>
                 <div class="card">
-                    <h3>🔌 Extensible SPI</h3>
-                    <p>Need to support a custom backend? Implement clean capability interfaces
-                        (<code>CatalogAdapter</code>, <code>CartAdapter</code>, <code>CheckoutAdapter</code>) and UCP
-                        handles discovery and resilience.</p>
+                    <h3>🔌 Backwards-Compatible SPI</h3>
+                    <p>Implement only the capabilities your backend supports. Returning <code>null</code> from any sub-adapter method cleanly omits that capability from <code>/.well-known/ucp</code>.</p>
                 </div>
                 <div class="card">
-                    <h3>🛡️ Resilience Built-in</h3>
-                    <p>Production-grade by default. Circuit breakers and retries via Resilience4j automatically guard
-                        every <code>CommerceAdapter</code> operation.</p>
+                    <h3>🛡️ Resilience4j Built-in</h3>
+                    <p>Production-grade fault tolerance out of the box. <code>ResilientCommerceAdapter</code> automatically wraps all seven capability adapters with Resilience4j <code>CircuitBreaker</code> and <code>Retry</code>.</p>
                 </div>
             </div>
         </section>
 
         <section class="container" id="get-started">
             <h2>Quick Install</h2>
-            <p>Requires Spring Boot 4.x and Java 17+ (use <code>0.0.1</code> for Spring Boot 3.x).</p>
+            <p>Requires <strong>Spring Boot 4.x</strong> and <strong>Java 17+</strong> (use version <code>0.0.1</code> for Spring Boot 3.x).</p>
             <h3>Gradle (Groovy)</h3>
             <pre><code>// build.gradle
 dependencies {
@@ -134,27 +157,39 @@ dependencies {
 
             <h2>Simple Usage</h2>
             <pre><code>@Service
-public class ProductService {
+public class StoreService {
+
     private final CommerceAdapter commerceAdapter;
 
-    public ProductService(CommerceAdapter commerceAdapter) {
+    public StoreService(CommerceAdapter commerceAdapter) {
         this.commerceAdapter = commerceAdapter;
     }
 
-    public Product getProduct(String id) {
+    public Product findProduct(String id) {
         return commerceAdapter.getCatalogAdapter()
-            .getProductById(id)
-            .orElseThrow();
+                .getProductById(id)
+                .orElseThrow(() -&gt; new NoSuchElementException("Product not found"));
+    }
+
+    public AskResponse answerBuyerQuestion(String query) {
+        return commerceAdapter.getAskAdapter().ask(query);
+    }
+
+    public List&lt;StoreLocation&gt; findPickupStores(String city) {
+        return commerceAdapter.getLocationAdapter().searchLocations(
+                LocationSearchRequest.builder().city(city).pickupOnly(true).build());
+    }
+
+    public Checkout startCheckout(Cart cart) {
+        return commerceAdapter.getCheckoutAdapter().createCheckout(cart);
     }
 }</code></pre>
 
             <h2>Test with Any AI Agent</h2>
-            <p>Run the bundled sample storefront (<code>examples/ucp-example</code>) to test all core UCP capabilities plus AP2 Mandates over
-                MCP (<code>/ucp/mcp</code>), REST (<code>/ucp/v1</code>), and A2A
-                (<code>/.well-known/agent-card.json</code>):</p>
+            <p>Run the bundled sample storefront (<code>examples/ucp-example</code>) to test Catalog, Cart, Checkout Extensions (<code>WELCOME10</code>, <code>COFFEE20</code>, flagship pickup), Ask Q&amp;A, Store Locations, AP2 Mandates, and RFC 9421 HTTP Signatures over MCP (<code>/ucp/mcp</code> with 21 tools), REST (<code>/ucp/v1</code>), and A2A (<code>/.well-known/agent-card.json</code>):</p>
             <pre><code>./gradlew -p examples/ucp-example bootRun
 claude mcp add --transport http ucp-store http://localhost:8082/ucp/mcp</code></pre>
-            <p>Read the full walkthrough in <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</a> or see the <a href="guide.html#sample-storefront" style="color: var(--accent);">User Guide</a>.</p>
+            <p>Explore <a href="post-ucp-java-0-5-0-release.html" style="color: var(--accent);">What's New in UCP Java 0.5.0</a>, follow the step-by-step <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">AI Agent Testing Guide</a>, or dive into the <a href="guide.html" style="color: var(--accent);">User Guide</a> and <a href="api.html" style="color: var(--accent);">API Reference</a>.</p>
         </section>
     </main>
 

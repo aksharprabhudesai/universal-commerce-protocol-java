@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>API Reference - UCP Java</title>
+    <title>API Reference - UCP Java (v0.5.0)</title>
+    <meta name="description" content="Complete API reference for UCP Java 0.5.0: SPI adapters (CommerceAdapter, Catalog, Cart, Checkout, Order, Customer, Ask, Location), RFC 9421 HTTP signatures, AP2 Mandates, domain models, and UcpProperties.">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
         rel="stylesheet">
@@ -27,125 +28,296 @@
     </header>
 
     <main class="container">
-        <span class="badge">v0.5.0 &middot; UCP 2026-08-25 &middot; Ask, Locations, Extensions, RFC 9421 &amp; AP2</span>
+        <span class="badge">v0.5.0 &middot; UCP 2026-08-25 &middot; Complete Java API &amp; Property Reference</span>
         <h1>API Reference</h1>
-        <p>Reference documentation for SPI adapters, Ask &amp; Location services, RFC 9421 HTTP message signatures, AP2 cryptographic mandate services, resilience decorators, domain models, configuration properties, and discovery metadata.</p>
+        <p style="color: var(--text-muted);">Complete API reference for <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code>. Browse full generated Javadocs in <a href="javadocs/index.html" style="color: var(--accent);"><code>/javadocs/</code></a>.</p>
 
-        <h2>Core Interface: <code>CommerceAdapter</code></h2>
-        <p>The root Service Provider Interface (SPI) for all commerce capabilities. Implementations wire this interface to communicate with specific commerce backends.</p>
-        <div class="card">
-            <h3>Methods</h3>
-            <ul>
-                <li><code>CatalogAdapter getCatalogAdapter()</code>: Returns the adapter for catalog search and lookup (or <code>null</code> if unsupported).</li>
-                <li><code>CartAdapter getCartAdapter()</code>: Returns the adapter for shopping cart operations (or <code>null</code> if unsupported).</li>
-                <li><code>default CheckoutAdapter getCheckoutAdapter()</code>: Returns the adapter for checkout session operations (defaults to <code>null</code> if unsupported).</li>
-                <li><code>OrderAdapter getOrderAdapter()</code>: Returns the adapter for order management operations (or <code>null</code> if unsupported).</li>
-                <li><code>CustomerAdapter getCustomerAdapter()</code>: Returns the adapter for customer / identity operations (or <code>null</code> if unsupported).</li>
-                <li><code>default AskAdapter getAskAdapter()</code>: Returns the adapter for natural-language merchant &amp; shopping Q&amp;A (defaults to <code>null</code>).</li>
-                <li><code>default LocationAdapter getLocationAdapter()</code>: Returns the adapter for physical business location search and lookup (defaults to <code>null</code>).</li>
+        <div class="callout">
+            <p><strong>Sections:</strong>
+                <a href="#spi-interfaces" style="color: var(--accent);">SPI Adapters</a> &middot;
+                <a href="#security-ap2" style="color: var(--accent);">RFC 9421 Security &amp; AP2 Mandates</a> &middot;
+                <a href="#resilience-discovery" style="color: var(--accent);">Resilience, Auto-Config &amp; Discovery</a> &middot;
+                <a href="#domain-models" style="color: var(--accent);">Domain Models</a> &middot;
+                <a href="#configuration-properties" style="color: var(--accent);">UcpProperties Reference</a>
+            </p>
+        </div>
+
+        <h2 id="spi-interfaces">1. Service Provider Interfaces (<code>dev.ucomprotocol.spi</code>)</h2>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>CommerceAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/CommerceAdapter.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <p>Root SPI aggregating all UCP capability sub-adapters. Returning <code>null</code> from any getter omits that capability from <code>/.well-known/ucp</code>.</p>
+            <ul style="margin-left: 1.25rem;">
+                <li><code>CatalogAdapter getCatalogAdapter()</code> — Product catalog search and lookup (or <code>null</code>).</li>
+                <li><code>CartAdapter getCartAdapter()</code> — Shopping cart lifecycle operations (or <code>null</code>).</li>
+                <li><code>default CheckoutAdapter getCheckoutAdapter()</code> — UCP checkout session lifecycle (defaults to <code>null</code>).</li>
+                <li><code>OrderAdapter getOrderAdapter()</code> — Order creation, lookup, and cancellation (or <code>null</code>).</li>
+                <li><code>CustomerAdapter getCustomerAdapter()</code> — Customer profile and identity linking (or <code>null</code>).</li>
+                <li><code>default AskAdapter getAskAdapter()</code> — Natural-language merchant &amp; shopping Q&amp;A (defaults to <code>null</code>).</li>
+                <li><code>default LocationAdapter getLocationAdapter()</code> — Physical store location search &amp; lookup (defaults to <code>null</code>).</li>
             </ul>
         </div>
 
-        <h2>Capability Adapters</h2>
+        <div class="grid" style="margin-top: 1.5rem; margin-bottom: 2rem;">
+            <div class="card">
+                <h3><code>CatalogAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/CatalogAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Advertises <code>dev.ucp.shopping.catalog.search</code> &amp; <code>dev.ucp.shopping.catalog.lookup</code>.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>Optional&lt;Product&gt; getProductById(String id)</code></li>
+                    <li><code>List&lt;Product&gt; searchProducts(String query)</code></li>
+                    <li><code>List&lt;Product&gt; getProductsByCategory(String categoryId)</code></li>
+                </ul>
+            </div>
 
-        <div class="card">
-            <h3><code>CatalogAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.shopping.catalog.search</code> and <code>dev.ucp.shopping.catalog.lookup</code> in discovery.</p>
-            <ul>
-                <li><code>Optional&lt;Product&gt; getProductById(String id)</code>: Fetch a single product by ID.</li>
-                <li><code>List&lt;Product&gt; searchProducts(String query)</code>: Search products by keyword query.</li>
-                <li><code>List&lt;Product&gt; getProductsByCategory(String categoryId)</code>: Retrieve products in a category.</li>
+            <div class="card">
+                <h3><code>CartAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/CartAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Advertises <code>dev.ucp.shopping.cart</code>.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>Cart getCart(String cartId)</code></li>
+                    <li><code>Cart createCart(String customerId)</code></li>
+                    <li><code>Cart addToCart(String cartId, String productId, int quantity)</code></li>
+                    <li><code>Cart removeFromCart(String cartId, String itemId)</code></li>
+                    <li><code>Cart updateItemQuantity(String cartId, String itemId, int quantity)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>CheckoutAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/CheckoutAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Advertises <code>dev.ucp.shopping.checkout</code> (parent for <code>fulfillment</code>, <code>discount</code>, <code>buyer_consent</code>, and <code>ap2_mandate</code>).</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>Checkout createCheckout(Cart cart)</code></li>
+                    <li><code>Optional&lt;Checkout&gt; getCheckout(String checkoutId)</code></li>
+                    <li><code>Checkout updateCheckout(String checkoutId, Checkout checkout)</code></li>
+                    <li><code>Checkout completeCheckout(String checkoutId)</code></li>
+                    <li><code>default Checkout completeCheckout(String checkoutId, Checkout.Ap2Data ap2)</code></li>
+                    <li><code>Checkout cancelCheckout(String checkoutId)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>OrderAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/OrderAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Advertises <code>dev.ucp.shopping.order</code>.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>Order createOrder(String cartId)</code></li>
+                    <li><code>Order getOrder(String orderId)</code></li>
+                    <li><code>List&lt;Order&gt; getOrdersByCustomer(String customerId)</code></li>
+                    <li><code>Order cancelOrder(String orderId)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>CustomerAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/CustomerAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Advertises <code>dev.ucp.common.identity_linking</code>.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>Optional&lt;Customer&gt; getCustomer(String id)</code></li>
+                    <li><code>Customer createCustomer(Customer customer)</code></li>
+                    <li><code>Customer updateCustomer(String id, Customer customer)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>AskAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/AskAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p><code>@FunctionalInterface</code> advertising <code>dev.ucp.common.ask</code> (<code>COMMON_ASK_CAPABILITY</code>) and <code>dev.ucp.shopping.ask</code> (<code>SHOPPING_ASK_CAPABILITY</code>).</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>AskResponse ask(AskRequest request)</code></li>
+                    <li><code>default AskResponse ask(String query)</code></li>
+                    <li><code>default boolean supportsShoppingAsk()</code> (defaults to <code>true</code>)</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>LocationAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/LocationAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Advertises <code>dev.ucp.common.location.search</code> &amp; <code>dev.ucp.common.location.lookup</code>.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>List&lt;StoreLocation&gt; searchLocations(LocationSearchRequest request)</code></li>
+                    <li><code>default List&lt;StoreLocation&gt; searchLocations(String query)</code></li>
+                    <li><code>Optional&lt;StoreLocation&gt; getLocationById(String locationId)</code></li>
+                    <li><code>default List&lt;StoreLocation&gt; getLocationsByIds(List&lt;String&gt; locationIds)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>MockCommerceAdapter</code> <a href="javadocs/dev/ucomprotocol/spi/mock/MockCommerceAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Package <code>dev.ucomprotocol.spi.mock</code>. Default in-memory implementation of all 7 capability adapters registered when <code>ucp.provider=mock</code> and no custom <code>CommerceAdapter</code> bean exists.</p>
+            </div>
+        </div>
+
+        <h2 id="security-ap2">2. RFC 9421 HTTP Signatures &amp; AP2 Cryptographic Mandates</h2>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>HttpMessageSignatureService</code> (<code>dev.ucomprotocol.security</code>) <a href="javadocs/dev/ucomprotocol/security/HttpMessageSignatureService.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <p>Implements UCP <code>2026-08-25</code> RFC 9421 HTTP Message Signatures (<code>ES256</code> / <code>ecdsa-p256-sha256</code>, <code>ES384</code> / <code>ecdsa-p384-sha384</code>, <code>ES512</code> / <code>ecdsa-p521-sha512</code> in IEEE P1363 raw <code>r||s</code> format, and <code>EdDSA</code> / <code>ed25519</code>) plus RFC 9530 <code>Content-Digest</code> (<code>sha-256=:&lt;base64&gt;:</code>) body integrity.</p>
+            <ul style="margin-left: 1.25rem;">
+                <li><strong>Key Registry:</strong> <code>registerTrustedKey(JwkKey)</code>, <code>registerTrustedKeys(Collection&lt;JwkKey&gt;)</code>, <code>getTrustedKey(String kid)</code>, <code>getTrustedKeys()</code> (tolerates unknown open-vocabulary <code>kty</code>/<code>crv</code>/<code>alg</code> entries per UCP <code>2026-08-25</code>).</li>
+                <li><strong>Content-Digest:</strong> <code>String computeContentDigest(byte[] body)</code>, <code>void verifyContentDigest(String contentDigestHeader, byte[] body)</code>.</li>
+                <li><strong>Request Signing:</strong> <code>SignedHeaders signRequest(String method, URI targetUri, Map&lt;String, String&gt; headers, byte[] body, String keyId, String algorithm, PrivateKey privateKey [, SigningOptions options])</code>.</li>
+                <li><strong>Request Verification:</strong> <code>VerificationResult verifyRequest(String method, URI targetUri, Map&lt;String, String&gt; headers, byte[] body)</code>, <code>VerificationResult verifyRequest(VerificationRequest request)</code>, <code>String buildSignatureBase(List&lt;String&gt; components, String signatureParamsValue, VerificationRequest request)</code>.</li>
+                <li><strong>Nested Records:</strong>
+                    <a href="javadocs/dev/ucomprotocol/security/HttpMessageSignatureService.SigningOptions.html" style="color: var(--accent);"><code>SigningOptions</code></a> (<code>defaults()</code>, <code>builder()</code> with <code>label</code>, <code>components</code>, <code>created</code>, <code>includeCreated</code>, <code>expires</code>, <code>algParam</code>, <code>nonce</code>, <code>tag</code>),
+                    <a href="javadocs/dev/ucomprotocol/security/HttpMessageSignatureService.SignedHeaders.html" style="color: var(--accent);"><code>SignedHeaders</code></a> (<code>signatureInput</code>, <code>signature</code>, <code>contentDigest</code>, <code>toHeaderMap()</code>),
+                    <a href="javadocs/dev/ucomprotocol/security/HttpMessageSignatureService.VerificationRequest.html" style="color: var(--accent);"><code>VerificationRequest</code></a>, and
+                    <a href="javadocs/dev/ucomprotocol/security/HttpMessageSignatureService.VerificationResult.html" style="color: var(--accent);"><code>VerificationResult</code></a> (<code>label</code>, <code>keyId</code>, <code>algorithm</code>, <code>key</code>, <code>created</code>, <code>expires</code>, <code>nonce</code>, <code>tag</code>, <code>coveredComponents</code>).
+                </li>
             </ul>
         </div>
 
-        <div class="card">
-            <h3><code>CartAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.shopping.cart</code> in discovery.</p>
-            <ul>
-                <li><code>Cart getCart(String cartId)</code>: Retrieve a cart by identifier.</li>
-                <li><code>Cart createCart(String customerId)</code>: Create a new cart for a customer.</li>
-                <li><code>Cart addToCart(String cartId, String productId, int quantity)</code>: Add items to an existing cart.</li>
-                <li><code>Cart removeFromCart(String cartId, String itemId)</code>: Remove an item from a cart.</li>
-                <li><code>Cart updateItemQuantity(String cartId, String itemId, int quantity)</code>: Update the quantity of an item in the cart.</li>
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>UcpSignatureVerificationFilter</code> &amp; <code>HttpSignatureException</code> (<code>dev.ucomprotocol.security</code>) <a href="javadocs/dev/ucomprotocol/security/UcpSignatureVerificationFilter.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <p>Servlet <code>OncePerRequestFilter</code> auto-registered when <code>ucp.signatures.enabled=true</code>. Wraps signed requests in a repeatable cached-body wrapper so <code>Content-Digest</code> inspection never exhausts downstream <code>@RequestBody</code> streams, and attaches <code>VerificationResult</code> to request attribute <code>VERIFIED_SIGNATURE_ATTRIBUTE</code> (<code>"dev.ucomprotocol.security.verifiedSignature"</code>).</p>
+            <ul style="margin-left: 1.25rem;">
+                <li><code>UcpSignatureVerificationFilter(HttpMessageSignatureService, List&lt;String&gt; protectedPathPrefixes, boolean requireSignature)</code> — Defaults to protecting <code>DEFAULT_PROTECTED_PATH_PREFIXES</code> (<code>["/ucp/"]</code>).</li>
+                <li><a href="javadocs/dev/ucomprotocol/security/HttpSignatureException.html" style="color: var(--accent);"><code>HttpSignatureException</code></a> error codes &amp; HTTP status mappings:
+                    <code>signature_missing</code> (<code>401</code>), <code>signature_invalid</code> (<code>401</code>), <code>signature_expired</code> (<code>401</code>), <code>key_not_found</code> (<code>401</code>), <code>digest_mismatch</code> (<code>400</code>), and <code>algorithm_unsupported</code> (<code>400</code>).</li>
             </ul>
         </div>
 
-        <div class="card">
-            <h3><code>CheckoutAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.shopping.checkout</code> in discovery.</p>
-            <ul>
-                <li><code>Checkout createCheckout(Cart cart)</code>: Initiate a checkout session from a cart.</li>
-                <li><code>Optional&lt;Checkout&gt; getCheckout(String checkoutId)</code>: Retrieve a checkout session by ID.</li>
-                <li><code>Checkout updateCheckout(String checkoutId, Checkout checkout)</code>: Update an active checkout session.</li>
-                <li><code>Checkout completeCheckout(String checkoutId)</code>: Complete checkout and finalize order placement.</li>
-                <li><code>default Checkout completeCheckout(String checkoutId, Checkout.Ap2Data ap2)</code>: Complete checkout with optional AP2 cryptographic mandate metadata (<code>dev.ucp.common.payment.ap2_mandate</code>).</li>
-                <li><code>Checkout cancelCheckout(String checkoutId)</code>: Cancel an active checkout session.</li>
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>Ap2MandateService</code> &amp; <code>Ap2CommerceAdapter</code> (<code>dev.ucomprotocol.ap2</code>) <a href="javadocs/dev/ucomprotocol/ap2/Ap2MandateService.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <p>Implements the UCP <code>2026-08-25</code> AP2 Mandates extension (<code>dev.ucp.common.payment.ap2_mandate</code>) across <code>ES256</code>, <code>ES384</code>, <code>ES512</code>, and <code>EdDSA</code> (<code>Ed25519</code>).</p>
+            <ul style="margin-left: 1.25rem;">
+                <li><a href="javadocs/dev/ucomprotocol/ap2/Ap2CommerceAdapter.html" style="color: var(--accent);"><code>Ap2CommerceAdapter</code></a>: Decorator around <code>CommerceAdapter</code> (<code>getDelegate()</code>) that signs every <code>Checkout</code> (preserving <code>fulfillment</code>, <code>discounts</code>, and <code>buyerConsent</code>) and verifies <code>ap2.checkout_mandate</code> on <code>completeCheckout(checkoutId, ap2)</code>.</li>
+                <li><strong>Key Utilities on <code>Ap2MandateService</code>:</strong> <code>generateKeyPair(String alg)</code>, <code>generateEcKeyPair(String alg)</code>, <code>generateEd25519KeyPair()</code>, <code>parseSigningPrivateKey(String pemOrBase64, String alg)</code>, <code>parseSigningPublicKey(String pemOrBase64, String alg)</code>, <code>toPublicJwk(PublicKey, String kid, String alg)</code>, <code>parsePublicKeyFromJwk(JwkKey)</code>, <code>getMerchantPublicJwk()</code>, <code>registerTrustedPlatformKey(JwkKey)</code>.</li>
+                <li><strong>Signing &amp; Verification:</strong> <code>Checkout signCheckout(Checkout)</code>, <code>void verifyMerchantAuthorization(JsonNode checkoutNode)</code>, <code>void verifyCheckoutMandate(Checkout activeCheckout, Checkout.Ap2Data submittedAp2)</code>, <code>String mintCheckoutMandate(Checkout signedCheckout, PrivateKey agentPrivateKey, PublicKey agentPublicKey, String agentKid, Duration ttl)</code>.</li>
             </ul>
         </div>
 
-        <div class="card">
-            <h3><code>OrderAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.shopping.order</code> in discovery.</p>
-            <ul>
-                <li><code>Order createOrder(String cartId)</code>: Create an order from a cart identifier.</li>
-                <li><code>Order getOrder(String orderId)</code>: Retrieve order details by order ID.</li>
-                <li><code>List&lt;Order&gt; getOrdersByCustomer(String customerId)</code>: List orders placed by a customer.</li>
-                <li><code>Order cancelOrder(String orderId)</code>: Cancel an existing order.</li>
-            </ul>
+        <div class="grid" style="margin-top: 1.5rem; margin-bottom: 2rem;">
+            <div class="card">
+                <h3><code>JcsCanonicalizer</code> <a href="javadocs/dev/ucomprotocol/ap2/JcsCanonicalizer.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>RFC 8785 JSON Canonicalization Scheme serializer for deterministic UTF-8 checkout bytes.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>static byte[] canonicalize(JsonNode node)</code></li>
+                    <li><code>static byte[] canonicalizeWithoutField(JsonNode node, String excludedField)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>JwkKey</code> <a href="javadocs/dev/ucomprotocol/ap2/JwkKey.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>RFC 7517 (<code>EC</code>) &amp; RFC 8037 (<code>OKP</code> / <code>Ed25519</code>) public JWK record: <code>(String kid, String kty, String crv, String x, String y, String use, String alg)</code>.</p>
+                <ul style="margin-left: 1.25rem;">
+                    <li><code>static JwkKey ed25519(String kid, String x)</code></li>
+                    <li><code>static JwkKey ec(String kid, String crv, String x, String y, String alg)</code></li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h3><code>Ap2ErrorCode</code> &amp; <code>Ap2MandateException</code> <a href="javadocs/dev/ucomprotocol/ap2/Ap2ErrorCode.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Canonical UCP AP2 protocol error codes returned by <code>Ap2MandateException.getErrorCode().getCode()</code>:</p>
+                <p><code>mandate_required</code>, <code>agent_missing_key</code>, <code>mandate_invalid_signature</code>, <code>mandate_expired</code>, <code>mandate_scope_mismatch</code>, <code>merchant_authorization_invalid</code>, <code>merchant_authorization_missing</code>.</p>
+            </div>
         </div>
 
-        <div class="card">
-            <h3><code>CustomerAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.common.identity_linking</code> in discovery.</p>
-            <ul>
-                <li><code>Optional&lt;Customer&gt; getCustomer(String id)</code>: Retrieve customer profile by ID.</li>
-                <li><code>Customer createCustomer(Customer customer)</code>: Register or link a new customer record.</li>
-                <li><code>Customer updateCustomer(String id, Customer customer)</code>: Update an existing customer record.</li>
-            </ul>
+        <h2 id="resilience-discovery">3. Resilience, Auto-Configuration &amp; Discovery</h2>
+
+        <div class="grid" style="margin-top: 1.5rem; margin-bottom: 2rem;">
+            <div class="card">
+                <h3><code>ResilientCommerceAdapter</code> <a href="javadocs/dev/ucomprotocol/resilience/ResilientCommerceAdapter.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Package <code>dev.ucomprotocol.resilience</code>. Wraps all non-null sub-adapters on a delegate <code>CommerceAdapter</code> in Resilience4j <code>CircuitBreaker</code> and <code>Retry</code> decorators.</p>
+            </div>
+
+            <div class="card">
+                <h3><code>UcpAutoConfiguration</code> <a href="javadocs/dev/ucomprotocol/autoconfigure/UcpAutoConfiguration.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Package <code>dev.ucomprotocol.autoconfigure</code>. Binds <code>UcpProperties</code>, registers <code>MockCommerceAdapter</code>, applies <code>ResilientCommerceAdapter</code> &amp; <code>Ap2CommerceAdapter</code> post-processors, wires <code>HttpMessageSignatureService</code> &amp; <code>UcpSignatureVerificationFilter</code>, and exposes <code>UcpDiscoveryController</code>.</p>
+            </div>
+
+            <div class="card">
+                <h3><code>UcpDiscoveryController</code> <a href="javadocs/dev/ucomprotocol/discovery/UcpDiscoveryController.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <p>Package <code>dev.ucomprotocol.discovery</code>. Exposes <code>GET /.well-known/ucp</code> (<code>UCP_VERSION = "2026-08-25"</code>). Nested records: <code>DiscoveryResponse</code>, <code>UcpInfo</code>, <code>Capability</code>, <code>Service</code>, <code>PaymentHandler</code>, <code>AvailableInstrument</code>.</p>
+            </div>
         </div>
 
-        <div class="card">
-            <h3><code>AskAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.common.ask</code> (and <code>dev.ucp.shopping.ask</code> when <code>supportsShoppingAsk()</code> is <code>true</code>) in discovery.</p>
-            <ul>
-                <li><code>AskResponse ask(AskRequest request)</code>: Answer a natural-language question with optional grounding context, citations, and matched product IDs.</li>
-                <li><code>default AskResponse ask(String query)</code>: Convenience overload for standalone queries.</li>
-                <li><code>default boolean supportsShoppingAsk()</code>: Returns <code>true</code> by default to advertise <code>dev.ucp.shopping.ask</code>.</li>
-            </ul>
+        <h2 id="domain-models">4. Domain Models (<code>dev.ucomprotocol.model</code>)</h2>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>AskRequest</code> &amp; <code>AskResponse</code> <a href="javadocs/dev/ucomprotocol/model/AskRequest.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <pre><code>// AskRequest (dev.ucp.common.ask &amp; dev.ucp.shopping.ask)
+String query;                         // Required natural-language buyer question
+List&lt;String&gt; ids;                     // Optional resource GIDs, SKUs, handles, or URLs
+AskRequest.Conversation conversation; // { String id; Instant expiresAt (@JsonProperty("expires_at")); }
+AskRequest.Context context;           // { addressCountry, addressRegion, postalCode, location, intent, language, currency, List&lt;String&gt; eligibility }
+Map&lt;String, Object&gt; signals;          // Platform-observed environment signals
+String productId, categoryId, checkoutId, customerId, locale, conversationId;
+
+// AskResponse (OPERATION_NOT_PERFORMED_CODE = "operation_not_performed")
+String answer;
+AskResponse.AnswerContent formattedAnswer; // { String plain; String markdown; String html; } (resolved via toAnswerContent())
+AskRequest.Conversation conversation;
+String conversationId;
+List&lt;AskResponse.Citation&gt; citations;      // { String title, url, type, id, snippet; }
+List&lt;AskResponse.Link&gt; links;              // { String type, url, title, id; }
+List&lt;AskResponse.Message&gt; messages;        // { String type, code, content, contentType, path, severity, presentation; }
+List&lt;String&gt; suggestedFollowUps;
+List&lt;String&gt; matchedProductIds;
+Double confidence;
+Map&lt;String, Object&gt; metadata;</code></pre>
         </div>
 
-        <div class="card">
-            <h3><code>LocationAdapter</code></h3>
-            <p>Advertised as <code>dev.ucp.common.location.search</code> and <code>dev.ucp.common.location.lookup</code> in discovery.</p>
-            <ul>
-                <li><code>List&lt;StoreLocation&gt; searchLocations(LocationSearchRequest request)</code>: Search physical stores by query, city, coordinates/radius, or pickup support.</li>
-                <li><code>Optional&lt;StoreLocation&gt; getLocationById(String locationId)</code>: Retrieve full store details and hours by ID.</li>
-                <li><code>default List&lt;StoreLocation&gt; getLocationsByIds(List&lt;String&gt; locationIds)</code>: Deduplicated batch location lookup.</li>
-            </ul>
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>StoreLocation</code> &amp; <code>LocationSearchRequest</code> <a href="javadocs/dev/ucomprotocol/model/StoreLocation.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <pre><code>// StoreLocation (dev.ucp.common.location.search &amp; dev.ucp.common.location.lookup)
+String id, name, streetAddress, extendedAddress, city, region, postalCode, country;
+Double latitude, longitude;                // WGS 84 decimal degrees
+String timezone, phone, email;             // IANA timezone (e.g. "America/Los_Angeles")
+List&lt;StoreLocation.OperatingHours&gt; operatingHours; // { String day, opens, closes; }
+List&lt;StoreLocation.ExceptionHours&gt; exceptionHours; // { String title, validFrom, validThrough, opens, closes; }
+Boolean pickupSupported, curbsidePickupSupported;
+List&lt;String&gt; fulfillmentCapabilities;      // e.g. "in_store_pickup", "curbside_pickup", "ship_from_store"
+Map&lt;String, String&gt; amenities;             // Keyed by reverse-DNS UCP amenity ID
+Map&lt;String, Object&gt; attributes;
+
+// LocationSearchRequest (all non-null filters combine with AND)
+String query, city, region, postalCode, country;
+Double latitude, longitude, radiusKm;
+Integer limit;
+Boolean pickupOnly;
+Instant openAt;
+List&lt;String&gt; amenities;
+List&lt;String&gt; itemIds;</code></pre>
         </div>
 
-        <h2>RFC 9421 Signatures, AP2 Mandates &amp; Resilience</h2>
-
-        <div class="card">
-            <h3><code>HttpMessageSignatureService</code> &amp; <code>UcpSignatureVerificationFilter</code></h3>
-            <p>Implements UCP <code>2026-08-25</code> RFC 9421 HTTP Message Signatures (<code>ES256</code>, <code>ES384</code>, <code>ES512</code> P1363, and <code>EdDSA</code> / <code>Ed25519</code>) and RFC 9530 <code>Content-Digest</code> verification when <code>ucp.signatures.enabled=true</code>, using a repeatable cached-body Servlet request wrapper.</p>
-        </div>
-
-        <div class="card">
-            <h3><code>Ap2CommerceAdapter</code> &amp; <code>Ap2MandateService</code></h3>
-            <p>Implements the UCP <code>2026-08-25</code> AP2 Mandates extension (<code>dev.ucp.common.payment.ap2_mandate</code>) when <code>ucp.ap2.enabled=true</code>. Signs every <code>Checkout</code> using RFC 8785 <code>JcsCanonicalizer</code> + detached JWS (<code>ap2.merchant_authorization</code>), publishes the merchant EC public <code>JwkKey</code> in <code>/.well-known/ucp</code> <code>keys[]</code>, and validates <code>SD-JWT+kb</code> <code>ap2.checkout_mandate</code> credentials (throwing <code>Ap2MandateException</code> with canonical <code>Ap2ErrorCode</code>).</p>
-        </div>
-
-        <div class="card">
-            <h3><code>ResilientCommerceAdapter</code></h3>
-            <p>Decorates any <code>CommerceAdapter</code> with a Resilience4j <code>CircuitBreaker</code> and <code>Retry</code> while preserving <code>null</code> capability semantics. Automatically applied by <code>UcpAutoConfiguration</code> when Resilience4j registries are active (controlled via <code>ucp.resilience.*</code>).</p>
-        </div>
-
-        <h2>Domain Models</h2>
-
-        <div class="card">
-            <h3><code>Product</code></h3>
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3><code>Checkout</code>, <code>Checkout.Ap2Data</code> &amp; <code>CheckoutStatus</code> <a href="javadocs/dev/ucomprotocol/model/Checkout.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
             <pre><code>String id;
+String customerId;
+String currency;
+Checkout.CheckoutStatus status;   // INCOMPLETE, REQUIRES_ESCALATION, READY_FOR_COMPLETE, COMPLETE_IN_PROGRESS, COMPLETED, CANCELED
+List&lt;Cart.CartItem&gt; items;
+BigDecimal totalAmount;
+String continueUrl;
+Instant expiresAt;
+String orderId;
+FulfillmentInfo fulfillment;      // dev.ucp.shopping.fulfillment
+DiscountInfo discounts;           // dev.ucp.shopping.discount
+BuyerConsentInfo buyerConsent;    // dev.ucp.shopping.buyer_consent (@JsonAlias("buyer_consent"))
+Checkout.Ap2Data ap2;             // { @JsonProperty("merchant_authorization") String merchantAuthorization;
+                                  //   @JsonProperty("checkout_mandate") String checkoutMandate; }</code></pre>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+            <h3>Shopping Extensions: <code>FulfillmentInfo</code>, <code>DiscountInfo</code> &amp; <code>BuyerConsentInfo</code> <a href="javadocs/dev/ucomprotocol/model/FulfillmentInfo.html" style="font-size: 0.85rem; color: var(--text-muted);">[Javadoc]</a></h3>
+            <pre><code>// FulfillmentInfo (METHOD_SHIPPING = "shipping", METHOD_PICKUP = "pickup")
+String method;
+FulfillmentInfo.DestinationAddress destination; // { id, recipientName, streetLine1, streetLine2, city, stateProvince, postalCode, country, phoneNumber }
+String locationId;
+List&lt;FulfillmentInfo.FulfillmentOption&gt; options; // { id, label, description, BigDecimal amount, carrier, estimatedWindow, Instant earliestFulfillmentTime, Instant latestFulfillmentTime }
+String selectedOptionId, instructions, trackingNumber, trackingUrl;
+
+// DiscountInfo (METHOD_EACH = "each", METHOD_ACROSS = "across")
+List&lt;String&gt; codes;
+List&lt;DiscountInfo.AppliedDiscount&gt; applied; // { code, description, BigDecimal amount, type, Boolean automatic, method, Integer priority, Boolean provisional, eligibility, List&lt;Allocation&gt; allocations }
+BigDecimal totalDiscountAmount;             // Allocation: { String path; BigDecimal amount; }
+
+// BuyerConsentInfo (PURPOSE_MARKETING = "dev.ucp.consent.marketing", PURPOSE_ANALYTICS, PURPOSE_PREFERENCES, PURPOSE_SALE_OR_SHARING)
+Boolean termsAccepted, privacyAccepted, marketingOptIn, smsOptIn;
+Instant consentedAt;
+String policyVersion;
+Map&lt;String, BuyerConsentInfo.ConsentPurpose&gt; purposes; // ConsentPurpose: { Boolean granted, String source, String description, Map&lt;String, ConsentSegment&gt; segments }</code></pre>
+        </div>
+
+        <div class="grid" style="margin-top: 1.5rem; margin-bottom: 2rem;">
+            <div class="card">
+                <h3><code>Product</code> <a href="javadocs/dev/ucomprotocol/model/Product.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <pre><code>String id;
 String sku;
 String name;
 String description;
@@ -153,109 +325,202 @@ BigDecimal price;
 String currency;
 Map&lt;String, Object&gt; attributes;
 String imageUrl;</code></pre>
-        </div>
+            </div>
 
-        <div class="card">
-            <h3><code>Cart</code> &amp; <code>CartItem</code></h3>
-            <pre><code>// Cart
-String id;
-String customerId;
-String currency;
+            <div class="card">
+                <h3><code>Cart</code> &amp; <code>Cart.CartItem</code> <a href="javadocs/dev/ucomprotocol/model/Cart.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <pre><code>// Cart
+String id, customerId, currency;
 List&lt;CartItem&gt; items;
 BigDecimal totalAmount;
+DiscountInfo discounts;
 
 // CartItem
-String id;
-String productId;
-String name;
-String sku;
+String id, productId, name, sku, imageUrl;
 int quantity;
-BigDecimal unitPrice;
-BigDecimal totalPrice;
-String imageUrl;</code></pre>
-        </div>
+BigDecimal unitPrice, totalPrice;</code></pre>
+            </div>
 
-        <div class="card">
-            <h3><code>Checkout</code>, Extensions, <code>Checkout.Ap2Data</code> &amp; <code>CheckoutStatus</code></h3>
-            <pre><code>String id;
-String customerId;
-String currency;
-CheckoutStatus status; // INCOMPLETE, REQUIRES_ESCALATION, READY_FOR_COMPLETE, COMPLETE_IN_PROGRESS, COMPLETED, CANCELED
-List&lt;Cart.CartItem&gt; items;
-BigDecimal totalAmount;
-String continueUrl;
-Instant expiresAt;
-String orderId;
-FulfillmentInfo fulfillment;    // dev.ucp.shopping.fulfillment
-DiscountInfo discounts;         // dev.ucp.shopping.discount (also available on Cart)
-BuyerConsentInfo buyerConsent;  // dev.ucp.shopping.buyer_consent
-Ap2Data ap2;                    // merchant_authorization (detached JWS), checkout_mandate (SD-JWT+kb)</code></pre>
-        </div>
-
-        <div class="card">
-            <h3><code>Order</code>, <code>OrderItem</code> &amp; <code>OrderStatus</code></h3>
-            <pre><code>// Order
-String id;
-String externalId;
-String customerId;
-String customerEmail;
-String currency;
+            <div class="card">
+                <h3><code>Order</code> &amp; <code>OrderStatus</code> <a href="javadocs/dev/ucomprotocol/model/Order.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <pre><code>String id, externalId, customerId, customerEmail, currency;
 OrderStatus status; // PENDING, CONFIRMED, SHIPPED, DELIVERED, CANCELLED, REFUNDED
 Instant createdAt;
 List&lt;OrderItem&gt; items;
-BigDecimal totalAmount;
+BigDecimal totalAmount;</code></pre>
+            </div>
 
-// OrderItem
-String id;
-String productId;
-String name;
-String sku;
-int quantity;
-BigDecimal unitPrice;
-BigDecimal totalPrice;</code></pre>
-        </div>
-
-        <div class="card">
-            <h3><code>Customer</code></h3>
-            <pre><code>String id;
+            <div class="card">
+                <h3><code>Customer</code> <a href="javadocs/dev/ucomprotocol/model/Customer.html" style="font-size: 0.8rem; color: var(--text-muted);">[Javadoc]</a></h3>
+                <pre><code>String id;
 String externalId;
 String email;
 String firstName;
 String lastName;
 String phoneNumber;</code></pre>
+            </div>
         </div>
 
-        <h2>Configuration &amp; Discovery</h2>
+        <h2 id="configuration-properties">5. <code>UcpProperties</code> Reference (Prefix <code>ucp</code>)</h2>
+        <p>Full Spring Boot configuration property reference bound by <a href="javadocs/dev/ucomprotocol/autoconfigure/UcpProperties.html" style="color: var(--accent);"><code>UcpProperties</code></a>:</p>
 
-        <div class="card">
-            <h3><code>UcpProperties</code> (prefix <code>ucp</code>)</h3>
-            <ul>
-                <li><code>ucp.provider</code>: Active commerce provider (<code>mock</code> by default, <code>shopify</code>, etc.).</li>
-                <li><code>ucp.endpoint</code>: Provider backend endpoint URL.</li>
-                <li><code>ucp.supported-versions</code>: Map of older supported UCP protocol versions to profile URIs (<code>ucp.supported_versions</code>).</li>
-                <li><code>ucp.payment-handlers</code>: Payment handler declarations keyed by reverse-domain name (<code>ucp.payment_handlers</code>).</li>
-                <li><code>ucp.keys</code>: Public signing JWKs (<code>EC</code> or <code>OKP</code>/<code>Ed25519</code>) published in top-level <code>keys[]</code>.</li>
-                <li><code>ucp.api-key</code>: Provider API key.</li>
-                <li><code>ucp.api-secret</code>: Provider API secret.</li>
-                <li><code>ucp.services.rest-endpoint</code>: Advertised REST transport endpoint for <code>dev.ucp.shopping</code>.</li>
-                <li><code>ucp.services.mcp-endpoint</code>: Advertised Model Context Protocol (MCP) transport endpoint.</li>
-                <li><code>ucp.services.a2a-endpoint</code>: Advertised Agent-to-Agent (A2A) agent card URL.</li>
-                <li><code>ucp.services.embedded-enabled</code>: Advertise the embedded OpenRPC shopping transport (<code>false</code> by default).</li>
-                <li><code>ucp.extensions.fulfillment-enabled</code> / <code>discount-enabled</code> / <code>buyer-consent-enabled</code>: Opt-in discovery flags for UCP shopping extensions (<code>false</code> by default).</li>
-                <li><code>ucp.signatures.enabled</code> / <code>require-signature</code> / <code>max-age-seconds</code> / <code>protected-paths</code> / <code>trusted-keys</code>: Configure RFC 9421 HTTP Message Signature &amp; RFC 9530 <code>Content-Digest</code> verification.</li>
-                <li><code>ucp.resilience.enabled</code>: Automatically wrap <code>CommerceAdapter</code> beans with Resilience4j (<code>true</code> by default).</li>
-                <li><code>ucp.resilience.instance-name</code>: Resilience4j instance name for circuit breaker and retry lookups (<code>ucp</code> by default).</li>
-                <li><code>ucp.ap2.enabled</code>: Enable AP2 Mandates checkout signing, mandate verification, and <code>/.well-known/ucp</code> <code>keys[]</code> (<code>false</code> by default).</li>
-                <li><code>ucp.ap2.key-id</code> / <code>ucp.ap2.algorithm</code>: Merchant signing JWK <code>kid</code> and ECDSA curve (<code>ES256</code>, <code>ES384</code>, <code>ES512</code>).</li>
-                <li><code>ucp.ap2.signing-private-key</code> / <code>ucp.ap2.signing-public-key</code>: Optional PKCS#8 / X.509 EC keys (auto-generates ephemeral key when <code>ucp.ap2.auto-generate-ephemeral-key=true</code>).</li>
-                <li><code>ucp.ap2.require-checkout-mandate</code> / <code>ucp.ap2.verify-mandate-signature</code>: Enforce cryptographic <code>SD-JWT+kb</code> verification on checkout completion (<code>true</code> by default).</li>
-                <li><code>ucp.ap2.trusted-platform-keys</code> / <code>ucp.ap2.allow-embedded-agent-jwk</code>: Configure trusted platform EC JWKs or allow embedded sandbox JWKs.</li>
-            </ul>
-        </div>
-
-        <div class="card">
-            <h3>Discovery Endpoint (<code>/.well-known/ucp</code>)</h3>
-            <p>Automatically exposed when Spring Boot Web MVC and a <code>CommerceAdapter</code> bean are present. Conforms to the UCP <strong>2026-08-25</strong> specification profile schema.</p>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Property Key</th>
+                        <th>Default</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><code>ucp.provider</code></td>
+                        <td><code>mock</code></td>
+                        <td>Active commerce provider identifier (<code>mock</code>, <code>in-memory</code>, <code>shopify</code>, etc.).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.endpoint</code> / <code>ucp.api-key</code> / <code>ucp.api-secret</code></td>
+                        <td><code>null</code></td>
+                        <td>Backend endpoint URL and credentials for external commerce platform adapters.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.supported-versions[&lt;ver&gt;]</code></td>
+                        <td><code>{}</code></td>
+                        <td>Map of older supported UCP versions to profile URIs (serialized as <code>ucp.supported_versions</code>).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.payment-handlers[&lt;name&gt;][*]</code></td>
+                        <td><code>{}</code></td>
+                        <td>Payment handler declarations (<code>id</code>, <code>version</code>, <code>spec</code>, <code>schema</code>, <code>available-instruments[*].type</code>/<code>constraints</code>, <code>config</code>) serialized under required <code>ucp.payment_handlers</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.keys[*]</code></td>
+                        <td><code>[]</code></td>
+                        <td>Public signing JWKs (<code>kid</code>, <code>kty</code>=<code>EC</code>|<code>OKP</code>, <code>crv</code>=<code>P-256</code>|<code>P-384</code>|<code>P-521</code>|<code>Ed25519</code>, <code>x</code>, <code>y</code>, <code>use</code>, <code>alg</code>) published in top-level <code>keys[]</code> at <code>/.well-known/ucp</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.services.rest-endpoint</code></td>
+                        <td><code>null</code></td>
+                        <td>Advertised REST transport endpoint URL for <code>dev.ucp.shopping</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.services.mcp-endpoint</code></td>
+                        <td><code>null</code></td>
+                        <td>Advertised Model Context Protocol (MCP) Streamable HTTP endpoint URL.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.services.a2a-endpoint</code></td>
+                        <td><code>null</code></td>
+                        <td>Advertised Agent-to-Agent (A2A) Agent Card URL.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.services.embedded-enabled</code></td>
+                        <td><code>false</code></td>
+                        <td>Advertise the embedded OpenRPC shopping transport binding.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.extensions.fulfillment-enabled</code></td>
+                        <td><code>false</code></td>
+                        <td>Advertise <code>dev.ucp.shopping.fulfillment</code> (<code>extends: dev.ucp.shopping.checkout</code>).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.extensions.discount-enabled</code></td>
+                        <td><code>false</code></td>
+                        <td>Advertise <code>dev.ucp.shopping.discount</code> (<code>extends</code> active <code>checkout</code> and/or <code>cart</code>).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.extensions.buyer-consent-enabled</code></td>
+                        <td><code>false</code></td>
+                        <td>Advertise <code>dev.ucp.shopping.buyer_consent</code> (<code>extends: dev.ucp.shopping.checkout</code>).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.signatures.enabled</code></td>
+                        <td><code>false</code></td>
+                        <td>Register <code>HttpMessageSignatureService</code> and Servlet <code>UcpSignatureVerificationFilter</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.signatures.require-signature</code></td>
+                        <td><code>false</code></td>
+                        <td>Reject unsigned requests on <code>protected-paths</code> with HTTP <code>401</code> (<code>signature_missing</code>).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.signatures.max-age-seconds</code></td>
+                        <td><code>300</code></td>
+                        <td>Maximum accepted age (seconds) for RFC 9421 <code>created</code> timestamps.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.signatures.protected-paths</code></td>
+                        <td><code>["/ucp/"]</code></td>
+                        <td>URL path prefixes guarded by <code>UcpSignatureVerificationFilter</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.signatures.trusted-keys[*]</code></td>
+                        <td><code>[]</code></td>
+                        <td>Trusted agent/platform public JWKs (<code>EC</code> or <code>OKP</code>/<code>Ed25519</code>) authorized to sign HTTP requests.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.enabled</code></td>
+                        <td><code>false</code></td>
+                        <td>Enable AP2 Mandates checkout signing, mandate verification, and <code>/.well-known/ucp</code> <code>keys[]</code> publication.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.key-id</code></td>
+                        <td><code>merchant-ap2-key-1</code></td>
+                        <td>Merchant signing JWK <code>kid</code> published in <code>keys[]</code> and detached JWS headers.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.algorithm</code></td>
+                        <td><code>ES256</code></td>
+                        <td>JWA signature algorithm: <code>ES256</code>, <code>ES384</code>, <code>ES512</code>, or <code>EdDSA</code> (<code>Ed25519</code>).</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.signing-private-key</code> / <code>signing-public-key</code></td>
+                        <td><code>null</code></td>
+                        <td>PKCS#8 private key and X.509 public key (PEM or Base64) for <code>EC</code> or <code>Ed25519</code> merchant signing.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.auto-generate-ephemeral-key</code></td>
+                        <td><code>true</code></td>
+                        <td>Auto-generate an in-memory <code>EC</code> or <code>Ed25519</code> key pair at startup when explicit keys are omitted.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.require-checkout-mandate</code></td>
+                        <td><code>true</code></td>
+                        <td>Reject <code>completeCheckout</code> calls missing <code>ap2.checkout_mandate</code> with <code>mandate_required</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.verify-mandate-signature</code></td>
+                        <td><code>true</code></td>
+                        <td>Cryptographically verify <code>SD-JWT+kb</code> issuer and Key-Binding JWS signatures.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.allow-embedded-agent-jwk</code></td>
+                        <td><code>false</code></td>
+                        <td>Accept self-contained agent JWKs in mandate headers or <code>cnf.jwk</code> claims for local sandboxes.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.vp-formats</code></td>
+                        <td><code>["dc+sd-jwt"]</code></td>
+                        <td>Verifiable Presentation formats advertised under <code>config.vp_formats_supported</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.ap2.trusted-platform-keys[*]</code></td>
+                        <td><code>[]</code></td>
+                        <td>Pre-trusted platform/agent public JWKs (<code>EC</code> or <code>OKP</code>/<code>Ed25519</code>) for mandate verification.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.resilience.enabled</code></td>
+                        <td><code>true</code></td>
+                        <td>Automatically decorate <code>CommerceAdapter</code> beans with Resilience4j <code>CircuitBreaker</code> and <code>Retry</code>.</td>
+                    </tr>
+                    <tr>
+                        <td><code>ucp.resilience.instance-name</code></td>
+                        <td><code>ucp</code></td>
+                        <td>Resilience4j instance name looked up in <code>CircuitBreakerRegistry</code> and <code>RetryRegistry</code>.</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
 
     </main>

@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Blog &amp; Tutorials - UCP Java</title>
-    <meta name="description" content="Engineering guides, release notes, and end-to-end AI agent testing walkthroughs for UCP Java (dev.ucomprotocol:ucp-spring-boot-starter).">
+    <title>Blog &amp; Engineering Guides - UCP Java</title>
+    <meta name="description" content="Engineering guides, v0.5.0 release notes, and end-to-end AI agent testing walkthroughs for UCP Java (dev.ucomprotocol:ucp-spring-boot-starter:0.5.0).">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
         rel="stylesheet">
@@ -29,15 +29,23 @@
 
     <main class="container">
         <h1>Blog &amp; Engineering Guides</h1>
-        <p style="color: var(--text-muted);">Practical walkthroughs for building, testing, and deploying Universal Commerce Protocol (<code>2026-08-25</code>) services on Spring Boot 4.</p>
+        <p style="color: var(--text-muted);">Release deep dives, architectural guides, and hands-on walkthroughs for building and testing Universal Commerce Protocol (<code>2026-08-25</code>) applications on Spring Boot 4.</p>
 
         <div class="grid" style="margin-top: 2.5rem;">
             <article class="card">
-                <span class="badge">Testing Guide &middot; v0.5.0 &middot; Ask, Extensions, RFC 9421 &amp; AP2</span>
+                <span class="badge">Release Deep Dive &middot; v0.5.0 &middot; UCP 2026-08-25</span>
+                <h3>What's New in UCP Java 0.5.0: Ask Q&amp;A, Store Locations, Checkout Extensions &amp; RFC 9421 Signatures</h3>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">November 30, 2026 &middot; 10 min read</p>
+                <p>Explore the architecture and Spring Boot 4 configuration behind <code>ucp-spring-boot-starter:0.5.0</code>: <code>AskAdapter</code>, <code>LocationAdapter</code>, composable <code>fulfillment</code> / <code>discount</code> / <code>buyer_consent</code> extensions, <code>Ed25519</code> + AP2 mandates, strict <code>payment_handlers</code> discovery, and <code>UcpSignatureVerificationFilter</code>.</p>
+                <a href="post-ucp-java-0-5-0-release.html" class="cta-button" style="margin-top: 0.5rem;">Read Release Guide →</a>
+            </article>
+
+            <article class="card">
+                <span class="badge">Testing Guide &middot; v0.5.0 &middot; 21 MCP Tools &middot; REST &amp; A2A</span>
                 <h3>How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</h3>
-                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">November 29, 2026 &middot; 9 min read</p>
-                <p>Spin up the bundled stateful storefront (<code>examples/ucp-example</code>) on <code>localhost:8082</code> and test Ask Q&amp;A, flagship store locations, checkout extensions (<code>WELCOME10</code> / <code>COFFEE20</code>), AP2 Mandates, and RFC 9421 signed HTTP requests end-to-end using Claude Code, Cursor, Gemini CLI, <code>curl</code>, or JUnit.</p>
-                <a href="post-testing-with-ai-agents.html" class="cta-button" style="margin-top: 0.5rem;">Read Post →</a>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">November 30, 2026 &middot; 11 min read</p>
+                <p>Spin up the bundled stateful storefront (<code>examples/ucp-example</code>) on <code>localhost:8082</code> and test 21 MCP tools, <code>/ucp/v1/ask</code>, flagship store locations, checkout extensions (<code>WELCOME10</code> / <code>COFFEE20</code>), AP2 Mandate signing, and RFC 9421 <code>EdDSA</code> HTTP signatures with Claude Code, Cursor, Gemini CLI, or <code>curl</code>.</p>
+                <a href="post-testing-with-ai-agents.html" class="cta-button" style="margin-top: 0.5rem;">Read Testing Guide →</a>
             </article>
         </div>
     </main>

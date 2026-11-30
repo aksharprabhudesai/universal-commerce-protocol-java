@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What's New in UCP Java 0.5.0: Ask, Locations, Extensions &amp; RFC 9421 - UCP Java</title>
+    <meta name="description" content="Deep dive into UCP Java 0.5.0 (dev.ucomprotocol:ucp-spring-boot-starter:0.5.0): AskAdapter, LocationAdapter, Shopping Checkout Extensions, Ed25519 + AP2 Mandates, and RFC 9421 HTTP Message Signatures.">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo">UCP Java</a>
+            <nav class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="guide.html">User Guide</a>
+                <a href="api.html">API Reference</a>
+                <a href="blog.html" class="active">Blog</a>
+                <a href="javadocs/index.html">Javadocs</a>
+                <a href="https://github.com/aksharprabhudesai/universal-commerce-protocol-java" target="_blank"
+                    rel="noopener noreferrer">GitHub</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <article class="article-content">
+            <p><a href="blog.html" style="color: var(--accent); text-decoration: none;">← Back to Blog</a></p>
+
+            <span class="badge">Release Deep Dive &middot; UCP Java 0.5.0 &middot; UCP 2026-08-25</span>
+            <h1 style="font-size: 2.5rem; line-height: 1.2; margin-bottom: 1rem;">What's New in UCP Java 0.5.0: Ask Q&amp;A, Store Locations, Checkout Extensions &amp; RFC 9421 Signatures</h1>
+
+            <div class="post-meta">
+                <span>Published: <strong>November 30, 2026</strong></span>
+                <span>Artifact: <strong>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</strong></span>
+                <span>UCP Spec: <strong>2026-08-25</strong></span>
+                <span>Read Time: <strong>10 min</strong></span>
+            </div>
+
+            <p><strong>UCP Java 0.5.0</strong> is now available on Maven Central. Built on Spring Boot 4.1.2 and Java 17+, this release completes end-to-end alignment with the <strong>Universal Commerce Protocol (<code>2026-08-25</code>)</strong> specification—bringing grounded natural-language Q&amp;A, spatial store location discovery, composable checkout &amp; cart extensions, <code>Ed25519</code> + AP2 cryptographic mandates, strict discovery schema compliance, and transport-level <strong>RFC 9421 HTTP Message Signatures</strong> to the JVM.</p>
+
+            <pre><code>// Gradle (Groovy)
+dependencies {
+    implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.5.0'
+}</code></pre>
+
+            <h2>1. Read-Only Grounded Q&amp;A with <code>AskAdapter</code></h2>
+            <p>AI shopping agents frequently need answers to unstructured questions—such as return windows, espresso grinder compatibility, or allergen disclosures—before initiating a cart or checkout. UCP <code>2026-08-25</code> formalizes this boundary with <code>dev.ucp.common.ask</code> and <code>dev.ucp.shopping.ask</code>.</p>
+            <p>In <code>0.5.0</code>, implementing the <code>@FunctionalInterface</code> <code>AskAdapter</code> on <code>CommerceAdapter</code> automatically advertises both capabilities at <code>/.well-known/ucp</code> (controlled via <code>supportsShoppingAsk()</code>) and wraps calls in Resilience4j:</p>
+            <ul>
+                <li><code>AskRequest</code> captures <code>query</code>, grounding resource <code>ids</code>, multi-turn <code>Conversation</code> tokens, localization <code>Context</code>, and scoped <code>productId</code> / <code>checkoutId</code> / <code>customerId</code> fields.</li>
+                <li><code>AskResponse</code> returns plain/Markdown/HTML <code>AnswerContent</code>, source <code>Citation</code>s, policy <code>Link</code>s, <code>matchedProductIds</code>, and <code>OPERATION_NOT_PERFORMED_CODE</code> (<code>"operation_not_performed"</code>) whenever an agent attempts a state-changing action inside the read-only Ask boundary.</li>
+            </ul>
+
+            <h2>2. Spatial Store Discovery with <code>LocationAdapter</code></h2>
+            <p>Omnichannel commerce requires bridging digital carts with physical retail stores, roasteries, and pickup lockers. <code>LocationAdapter</code> implements <code>dev.ucp.common.location.search</code> and <code>dev.ucp.common.location.lookup</code>:</p>
+            <ul>
+                <li><code>StoreLocation</code> models postal addresses, WGS 84 coordinates (<code>latitude</code>, <code>longitude</code>), IANA <code>timezone</code>, weekly <code>OperatingHours</code>, holiday <code>ExceptionHours</code>, <code>pickupSupported</code> / <code>curbsidePickupSupported</code> flags, and reverse-DNS UCP <code>amenities</code>.</li>
+                <li><code>LocationSearchRequest</code> combines free-text queries, locality filters, center-and-radius distance bounds (<code>radiusKm</code>), <code>openAt</code> timestamps, required amenities, and provisional <code>itemIds</code> conjunctively (<code>AND</code>).</li>
+                <li><code>getLocationsByIds(List&lt;String&gt;)</code> provides built-in canonical deduplication for batch lookups.</li>
+            </ul>
+
+            <h2>3. Shopping Checkout &amp; Cart Extensions + AP2 JCS Preservation</h2>
+            <p>UCP <code>2026-08-25</code> composes shipping/pickup logistics, promotional codes, and regulatory consent onto checkout and cart sessions via capability extensions. Turn them on in <code>application.properties</code>:</p>
+            <pre><code>ucp.extensions.fulfillment-enabled=true
+ucp.extensions.discount-enabled=true
+ucp.extensions.buyer-consent-enabled=true</code></pre>
+            <p>When enabled, <code>UcpDiscoveryController</code> advertises <code>dev.ucp.shopping.fulfillment</code>, <code>dev.ucp.shopping.buyer_consent</code>, and multi-parent <code>dev.ucp.shopping.discount</code> (<code>"extends": ["dev.ucp.shopping.checkout", "dev.ucp.shopping.cart"]</code>). Crucially, <code>Ap2CommerceAdapter</code> includes <code>FulfillmentInfo</code>, <code>DiscountInfo</code>, and <code>BuyerConsentInfo</code> when computing RFC 8785 JCS canonicalization—ensuring every <code>ap2.merchant_authorization</code> detached JWS and <code>SD-JWT+kb</code> <code>ap2.checkout_mandate</code> binds the exact post-discount, post-shipping total and buyer consent state.</p>
+
+            <h2>4. RFC 9421 HTTP Message Signatures &amp; RFC 9530 Content-Digest</h2>
+            <p>While AP2 Mandates secure checkout authorization at the payload layer, <strong>RFC 9421 HTTP Message Signatures</strong> authenticate the HTTP transport itself (compatible with Web Bot Auth and UCP agent signing profiles). Setting <code>ucp.signatures.enabled=true</code> registers two new components in <code>dev.ucomprotocol.security</code>:</p>
+            <ul>
+                <li><strong><code>HttpMessageSignatureService</code>:</strong> Signs and verifies <code>Signature-Input</code>, <code>Signature</code>, and SHA-256 <code>Content-Digest</code> headers across <code>ES256</code>, <code>ES384</code>, <code>ES512</code> (IEEE P1363 raw <code>r||s</code>), and <code>EdDSA</code> (<code>Ed25519</code>), enforcing coverage of <code>@method</code>, target path/URI, and <code>content-digest</code> (when a body is present) plus <code>created</code>/<code>expires</code> freshness windows.</li>
+                <li><strong><code>UcpSignatureVerificationFilter</code>:</strong> A Servlet <code>OncePerRequestFilter</code> supporting both <strong>permissive</strong> (<code>require-signature=false</code>) and <strong>strict</strong> (<code>require-signature=true</code>) modes. It wraps signed requests in a repeatable cached-body wrapper so downstream Spring MVC <code>@RequestBody</code> controllers can read the JSON payload without stream exhaustion, and exposes verified caller metadata under <code>UcpSignatureVerificationFilter.VERIFIED_SIGNATURE_ATTRIBUTE</code>.</li>
+            </ul>
+
+            <h2>5. Strict Business Profile Discovery &amp; <code>Ed25519</code> (<code>OKP</code>) Keys</h2>
+            <p>In <code>0.5.0</code>, <code>/.well-known/ucp</code> conforms strictly to <code>ucp.json#/$defs/business_schema</code>: always emitting required <code>services</code> and <code>payment_handlers</code> maps, supporting <code>ucp.supported-versions.*</code>, and publishing both NIST <code>EC</code> and RFC 8037 <code>OKP</code> (<code>Ed25519</code>) public keys in top-level <code>keys[]</code> via <code>ucp.keys.*</code> and <code>ucp.ap2.*</code>.</p>
+
+            <h2>6. Seamless Upgrade Path</h2>
+            <p>Upgrading from earlier <code>0.x</code> releases requires zero breaking SPI changes: <code>getCheckoutAdapter()</code>, <code>getAskAdapter()</code>, and <code>getLocationAdapter()</code> all provide <code>default</code> methods returning <code>null</code> on <code>CommerceAdapter</code>, and all new extensions and signature filters are opt-in via <code>application.properties</code>.</p>
+
+            <p>Ready to try <code>0.5.0</code> hands-on? Walk through the 21-tool sample storefront in <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</a>, or explore the full configuration examples in the <a href="guide.html" style="color: var(--accent);">User Guide</a> and <a href="api.html" style="color: var(--accent);">API Reference</a>.</p>
+        </article>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 UCP Java &middot;
+            <a href="https://central.sonatype.com/artifact/dev.ucomprotocol/ucp-spring-boot-starter" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">Maven Central</a> &middot;
+            <a href="https://github.com/aksharprabhudesai/universal-commerce-protocol-java" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">GitHub</a> &middot;
+            <a href="https://agenticprotocols.dev/ucp.html" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">Agentic Protocols</a> &middot;
+            <a href="https://ucp.dev" target="_blank" rel="noopener noreferrer" style="color: var(--accent);">UCP Specification</a>
+        </p>
+    </footer>
+    <img referrerpolicy="no-referrer-when-downgrade" src="https://static.scarf.sh/a.png?x-pxid=742a959e-b1c1-4bb5-97ce-e0bf1f62a511" />
+</body>
+
+</html>

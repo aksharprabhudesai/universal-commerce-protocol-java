@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Guide - UCP Java</title>
+    <title>User Guide - UCP Java (v0.5.0)</title>
+    <meta name="description" content="Complete Spring Boot 4 user guide for UCP Java 0.5.0: Discovery compliance, AskAdapter, LocationAdapter, Checkout Extensions, AP2 Mandates (ES256 &amp; Ed25519), RFC 9421 HTTP Message Signatures, Resilience4j, and Changelog.">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
         rel="stylesheet">
@@ -27,21 +28,42 @@
     </header>
 
     <main class="container">
+        <span class="badge">v0.5.0 &middot; UCP 2026-08-25 &middot; Spring Boot 4 Starter</span>
         <h1>User Guide</h1>
+        <p style="color: var(--text-muted);">Step-by-step configuration and implementation guide for building Universal Commerce Protocol (<code>2026-08-25</code>) applications with <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code>.</p>
 
-        <h2>Installation</h2>
+        <div class="callout">
+            <p><strong>On this page:</strong>
+                <a href="#installation" style="color: var(--accent);">Installation</a> &middot;
+                <a href="#sample-storefront" style="color: var(--accent);">Sample Storefront</a> &middot;
+                <a href="#discovery" style="color: var(--accent);">Discovery Compliance</a> &middot;
+                <a href="#custom-adapters" style="color: var(--accent);">Core Adapters</a> &middot;
+                <a href="#ask-adapter" style="color: var(--accent);">AskAdapter</a> &middot;
+                <a href="#location-adapter" style="color: var(--accent);">LocationAdapter</a> &middot;
+                <a href="#checkout-extensions" style="color: var(--accent);">Checkout Extensions</a> &middot;
+                <a href="#ap2-mandates" style="color: var(--accent);">AP2 &amp; Ed25519 Keys</a> &middot;
+                <a href="#http-signatures" style="color: var(--accent);">RFC 9421 Signatures</a> &middot;
+                <a href="#resilience" style="color: var(--accent);">Resilience4j</a> &middot;
+                <a href="#changelog" style="color: var(--accent);">Changelog</a>
+            </p>
+        </div>
+
+        <h2 id="installation">1. Installation</h2>
         <p>Add <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code> from Maven Central. Requires <strong>Spring Boot 4.x</strong> and <strong>Java 17+</strong> (use version <code>0.0.1</code> for Spring Boot 3.x).</p>
 
         <h3>Gradle (Groovy)</h3>
         <pre><code>// build.gradle
 dependencies {
     implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.5.0'
+    // Include spring-boot-starter-webmvc to expose /.well-known/ucp and Servlet signature filters
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 }</code></pre>
 
         <h3>Gradle (Kotlin DSL)</h3>
         <pre><code>// build.gradle.kts
 dependencies {
     implementation("dev.ucomprotocol:ucp-spring-boot-starter:0.5.0")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
 }</code></pre>
 
         <h3>Maven</h3>
@@ -50,22 +72,21 @@ dependencies {
     &lt;groupId&gt;dev.ucomprotocol&lt;/groupId&gt;
     &lt;artifactId&gt;ucp-spring-boot-starter&lt;/artifactId&gt;
     &lt;version&gt;0.5.0&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.springframework.boot&lt;/groupId&gt;
+    &lt;artifactId&gt;spring-boot-starter-webmvc&lt;/artifactId&gt;
 &lt;/dependency&gt;</code></pre>
 
-        <h2 id="sample-storefront">Example Application &amp; Testing with AI Agents</h2>
-        <p>A stateful, agent-ready storefront is available in the <code>examples/ucp-example</code> directory of the
-            repository. It implements all UCP <code>2026-08-25</code> capabilities including <strong>Ask Q&amp;A</strong>,
-            <strong>Location Search &amp; Lookup</strong>, <strong>Checkout Extensions</strong> (<code>fulfillment</code>,
-            <code>discount</code>, <code>buyer_consent</code>), <strong>AP2 Mandates</strong>, and <strong>RFC 9421 HTTP
-            Message Signatures</strong> across REST (<code>/ucp/v1</code>), Model Context Protocol Streamable HTTP
-            (<code>/ucp/mcp</code> with 21 tools), and an A2A Agent Card (<code>/.well-known/agent-card.json</code>).
-        </p>
+        <h2 id="sample-storefront">2. Example Storefront &amp; Testing with AI Agents</h2>
+        <p>A stateful, agent-ready storefront is included in <code>examples/ucp-example</code>. It implements all UCP <code>2026-08-25</code> capabilities—<strong>Catalog</strong>, <strong>Cart</strong>, <strong>Checkout</strong>, <strong>Order</strong>, <strong>Identity Linking</strong>, <strong>Ask Q&amp;A</strong> (<code>/ucp/v1/ask</code>), <strong>Location Search &amp; Lookup</strong> (<code>/ucp/v1/locations</code>), <strong>Checkout Extensions</strong> (<code>fulfillment</code>, <code>discount</code> with <code>WELCOME10</code> &amp; <code>COFFEE20</code>, <code>buyer_consent</code>), <strong>AP2 Mandates</strong>, and <strong>RFC 9421 HTTP Message Signatures</strong>—across REST (<code>/ucp/v1</code>), MCP Streamable HTTP (<code>/ucp/mcp</code> with <strong>21 tools</strong>), and A2A (<code>/.well-known/agent-card.json</code>).</p>
+
         <p>Start the sample storefront (listens on <code>http://localhost:8082</code>):</p>
         <pre><code>./gradlew -p examples/ucp-example bootRun</code></pre>
 
         <h3>Connect via MCP (Claude Code, Cursor, Claude Desktop, Gemini CLI, Antigravity)</h3>
         <pre><code>claude mcp add --transport http ucp-store http://localhost:8082/ucp/mcp</code></pre>
-        <p>Or via <code>mcpServers</code> configuration:</p>
+        <p>Or configure <code>mcpServers</code> in JSON:</p>
         <pre><code>{
   "mcpServers": {
     "ucp-store": {
@@ -73,95 +94,46 @@ dependencies {
     }
   }
 }</code></pre>
-        <p>Then ask your agent: <em>"Search the UCP store for coffee gear, add a burr grinder and espresso cups to a
-                cart for cust-demo-01, sign an AP2 checkout mandate, and complete checkout."</em></p>
+        <p>Try asking your AI agent: <em>"Ask the UCP store what promo codes and flagship pickup stores are available, then create a cart for <code>cust-demo-01</code> with a Barista Pro Espresso Machine, create a checkout, apply promo code <code>COFFEE20</code> with San Francisco store pickup (<code>loc-sf-flagship</code>) and accept terms, sign an AP2 mandate, and complete the order."</em></p>
+        <p>For complete <code>curl</code> and JUnit walkthroughs, read <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</a>.</p>
 
-        <h3>Connect Any Autonomous HTTP / A2A Agent</h3>
-        <p>Point any HTTP-capable agent at <code>http://localhost:8082/.well-known/ucp</code> or
-            <code>http://localhost:8082/.well-known/agent-card.json</code> so it can dynamically discover capabilities
-            and invoke either <code>/ucp/mcp</code> or <code>/ucp/v1</code>. For a complete step-by-step walkthrough with
-            <code>curl</code> and JUnit examples, read <a href="post-testing-with-ai-agents.html" style="color: var(--accent);">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</a>.</p>
+        <h2 id="discovery">3. Discovery Endpoint &amp; Strict 2026-08-25 Compliance</h2>
+        <p>When <code>spring-boot-starter-webmvc</code> and a <code>CommerceAdapter</code> bean are present, <code>UcpAutoConfiguration</code> registers <code>UcpDiscoveryController</code> at <code>GET /.well-known/ucp</code>. The response strictly conforms to <code>ucp.json#/$defs/business_schema</code> in UCP <code>2026-08-25</code>—always serializing required <code>ucp.services</code> and <code>ucp.payment_handlers</code> registries, dynamically inspecting your adapter's capabilities, and publishing optional <code>ucp.supported_versions</code> and top-level <code>keys[]</code>.</p>
 
-        <h2>Configuration</h2>
-        <p>Configure the library using standard Spring Boot properties in <code>application.properties</code> or
-            <code>application.yml</code>.
-        </p>
-
-        <pre><code># Default to mock provider for testing
-ucp.provider=mock
-
-# Optional: Configuration-Driven AP2 Mandates (dev.ucp.common.payment.ap2_mandate)
-ucp.ap2.enabled=true
-ucp.ap2.key-id=merchant-ap2-2026
-ucp.ap2.algorithm=ES256
-ucp.ap2.require-checkout-mandate=true
-
-# Optional: Advertised Transport Endpoints for Discovery (/.well-known/ucp)
-# ucp.services.rest-endpoint=https://shop.example.com/ucp/v1
-# ucp.services.mcp-endpoint=https://shop.example.com/ucp/mcp
-# ucp.services.a2a-endpoint=https://shop.example.com/.well-known/agent-card.json
-# ucp.services.embedded-enabled=true
-
-# Optional: Resilience4j Decoration (enabled by default)
-# ucp.resilience.enabled=true
-# ucp.resilience.instance-name=ucp</code></pre>
-
-        <h2>Using the Adapters</h2>
-        <p>Inject the <code>CommerceAdapter</code> bean into your services. This bean automatically resolves to the
-            correct implementation based on your configuration.</p>
-
-        <h3>Searching Products</h3>
-        <pre><code>@Autowired
-private CommerceAdapter commerceAdapter;
-
-public List&lt;Product&gt; search(String term) {
-    return commerceAdapter.getCatalogAdapter().searchProducts(term);
-}</code></pre>
-
-        <h3>Managing Carts &amp; Checkout</h3>
-        <pre><code>public Cart createCartForUser(String userId) {
-    return commerceAdapter.getCartAdapter().createCart(userId);
-}
-
-public Checkout startAndCompleteCheckout(Cart cart) {
-    Checkout session = commerceAdapter.getCheckoutAdapter().createCheckout(cart);
-    return commerceAdapter.getCheckoutAdapter().completeCheckout(session.getId());
-}</code></pre>
-
-        <h2>Discovery Endpoint</h2>
-        <p>One of the key features of UCP Java is the <strong>Automatic Discovery Endpoint</strong>. This allows clients
-            to query your service and discover which capabilities it supports (e.g., does it support Carts? Orders?).
-        </p>
-
-        <h3>How to Enable</h3>
-        <p>To enable the <code>/.well-known/ucp</code> endpoint, you simply need to include the Spring Boot Web MVC
-            starter alongside UCP Java. The library detects if you are running a web application and automatically
-            registers the controller.</p>
-        <pre><code>// build.gradle
-dependencies {
-    // 1. Add UCP Java
-    implementation 'dev.ucomprotocol:ucp-spring-boot-starter:0.5.0'
-    
-    // 2. Ensure you have the Web MVC Starter (Discovery only works in web apps)
-    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
-}</code></pre>
-
-        <h3>Advertising Services (optional)</h3>
-        <p>To advertise transport endpoints for the <code>dev.ucp.shopping</code> service, set any of:</p>
-        <pre><code>ucp.services.rest-endpoint=https://shop.example.com/ucp/v1
+        <h3>Configuring Transports, Payment Handlers, Supported Versions &amp; Public Keys</h3>
+        <pre><code># 1. Advertised transport bindings under ucp.services["dev.ucp.shopping"]
+ucp.services.rest-endpoint=https://shop.example.com/ucp/v1
 ucp.services.mcp-endpoint=https://shop.example.com/ucp/mcp
 ucp.services.a2a-endpoint=https://shop.example.com/.well-known/agent-card.json
-ucp.services.embedded-enabled=true</code></pre>
+ucp.services.embedded-enabled=true
 
-        <h3>Verification</h3>
-        <p>Once your application starts, you can verify the endpoint is active using <code>curl</code>:</p>
-        <pre><code>curl http://localhost:8080/.well-known/ucp</code></pre>
+# 2. Required ucp.payment_handlers registry (serialized as {} if unconfigured)
+ucp.payment-handlers[com.example.processor_tokenizer][0].id=processor_tokenizer
+ucp.payment-handlers[com.example.processor_tokenizer][0].version=2026-08-25
+ucp.payment-handlers[com.example.processor_tokenizer][0].spec=https://ucp.dev/2026-08-25/specification/payment/examples/processor-tokenizer-payment-handler/
+ucp.payment-handlers[com.example.processor_tokenizer][0].schema=https://ucp.dev/2026-08-25/schemas/payment_handler.json
+ucp.payment-handlers[com.example.processor_tokenizer][0].available-instruments[0].type=card
+ucp.payment-handlers[com.example.processor_tokenizer][0].available-instruments[0].constraints.brands[0]=visa
+ucp.payment-handlers[com.example.processor_tokenizer][0].config.type=CARD
 
-        <p><strong>Response Example:</strong></p>
-        <pre><code>GET /.well-known/ucp
-{
+# 3. Optional older protocol versions supported by your storefront (ucp.supported_versions)
+ucp.supported-versions[2026-01-23]=https://shop.example.com/.well-known/ucp-2026-01-23.json
+
+# 4. Public signing keys published in top-level keys[] (supports EC and Ed25519 / OKP)
+ucp.keys[0].kid=merchant-wba-ed25519
+ucp.keys[0].kty=OKP
+ucp.keys[0].crv=Ed25519
+ucp.keys[0].x=JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs
+ucp.keys[0].use=sig
+ucp.keys[0].alg=EdDSA</code></pre>
+
+        <h3>Example <code>GET /.well-known/ucp</code> Response</h3>
+        <pre><code>{
   "ucp": {
     "version": "2026-08-25",
+    "supported_versions": {
+      "2026-01-23": "https://shop.example.com/.well-known/ucp-2026-01-23.json"
+    },
     "services": {
       "dev.ucp.shopping": [
         {
@@ -170,93 +142,409 @@ ucp.services.embedded-enabled=true</code></pre>
           "transport": "rest",
           "endpoint": "https://shop.example.com/ucp/v1",
           "schema": "https://ucp.dev/2026-08-25/services/shopping/rest.openapi.json"
+        },
+        {
+          "version": "2026-08-25",
+          "spec": "https://ucp.dev/2026-08-25/specification/overview/",
+          "transport": "mcp",
+          "endpoint": "https://shop.example.com/ucp/mcp",
+          "schema": "https://ucp.dev/2026-08-25/services/shopping/mcp.openrpc.json"
         }
       ]
     },
     "capabilities": {
-      "dev.ucp.shopping.catalog.search": [
+      "dev.ucp.shopping.catalog.search": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.shopping.catalog.lookup": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.shopping.cart": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.shopping.checkout": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.common.payment.ap2_mandate": [
         {
           "version": "2026-08-25",
-          "spec": "https://ucp.dev/2026-08-25/specification/shopping/catalog/search/",
-          "schema": "https://ucp.dev/2026-08-25/schemas/shopping/catalog_search.json"
+          "spec": "https://ucp.dev/2026-08-25/specification/payment/extensions/ap2-mandates/",
+          "schema": "https://ucp.dev/2026-08-25/schemas/common/payment_ap2_mandate.json",
+          "extends": "dev.ucp.shopping.checkout",
+          "config": { "vp_formats_supported": { "dc+sd-jwt": {} } }
         }
       ],
-      "dev.ucp.shopping.catalog.lookup": [ ... ],
-      "dev.ucp.shopping.cart": [ ... ],
-      "dev.ucp.shopping.checkout": [ ... ],
-      "dev.ucp.shopping.order": [ ... ],
-      "dev.ucp.common.identity_linking": [ ... ]
+      "dev.ucp.shopping.fulfillment": [ { "version": "2026-08-25", "extends": "dev.ucp.shopping.checkout", "...": "..." } ],
+      "dev.ucp.shopping.discount": [ { "version": "2026-08-25", "extends": ["dev.ucp.shopping.checkout", "dev.ucp.shopping.cart"], "...": "..." } ],
+      "dev.ucp.shopping.buyer_consent": [ { "version": "2026-08-25", "extends": "dev.ucp.shopping.checkout", "...": "..." } ],
+      "dev.ucp.shopping.order": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.common.identity_linking": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.common.ask": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.shopping.ask": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.common.location.search": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ],
+      "dev.ucp.common.location.lookup": [ { "version": "2026-08-25", "spec": "...", "schema": "..." } ]
+    },
+    "payment_handlers": {
+      "com.example.processor_tokenizer": [
+        {
+          "id": "processor_tokenizer",
+          "version": "2026-08-25",
+          "available_instruments": [ { "type": "card" } ],
+          "config": { "type": "CARD" }
+        }
+      ]
     }
-  }
+  },
+  "keys": [
+    {
+      "kid": "merchant-wba-ed25519",
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs",
+      "use": "sig",
+      "alg": "EdDSA"
+    },
+    {
+      "kid": "merchant-ap2-2026",
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "...",
+      "y": "...",
+      "use": "sig",
+      "alg": "ES256"
+    }
+  ]
 }</code></pre>
-        <p>This response tells you:</p>
-        <ul>
-            <li><strong>Protocol Version</strong>: 2026-08-25</li>
-            <li><strong>Services</strong>: Transport bindings (REST, MCP, A2A) keyed by service name.</li>
-            <li><strong>Capabilities</strong>: A map of supported capabilities and their details.</li>
-        </ul>
 
-        <h3>Changing Providers</h3>
-        <p>To return a different provider in the discovery info, simply change your configuration in
-            <code>application.properties</code>:
-        </p>
-        <pre><code>ucp.provider=shopify</code></pre>
-        <p>The endpoint will use the Shopify adapter to determine capabilities.</p>
-
-        <h2>Custom Adapters</h2>
-        <p>To implement your own adapter, implement the <code>CommerceAdapter</code> interface and register it as a
-            Spring Bean. The auto-configuration automatically backs off from the mock adapter and wraps your bean with
-            Resilience4j circuit breaker and retry protection.</p>
+        <h2 id="custom-adapters">4. Implementing Core Commerce Adapters</h2>
+        <p>By default (<code>ucp.provider=mock</code>), UCP Java registers <code>MockCommerceAdapter</code> when no custom bean is present. To connect your own database or commerce platform, register a <code>CommerceAdapter</code> Spring bean. Auto-configuration automatically backs off from the mock adapter and decorates your bean with Resilience4j (and <code>Ap2CommerceAdapter</code> when AP2 is enabled).</p>
 
         <pre><code>@Configuration
-public class MyCommerceConfig {
+public class StoreCommerceConfig {
+
     @Bean
-    public CommerceAdapter myCustomAdapter() {
-        return new MyCustomCommerceAdapter();
+    public CommerceAdapter storeCommerceAdapter(
+            CatalogAdapter catalogAdapter,
+            CartAdapter cartAdapter,
+            CheckoutAdapter checkoutAdapter,
+            OrderAdapter orderAdapter,
+            CustomerAdapter customerAdapter,
+            AskAdapter askAdapter,
+            LocationAdapter locationAdapter) {
+        return new CommerceAdapter() {
+            @Override public CatalogAdapter getCatalogAdapter() { return catalogAdapter; }
+            @Override public CartAdapter getCartAdapter() { return cartAdapter; }
+            @Override public CheckoutAdapter getCheckoutAdapter() { return checkoutAdapter; }
+            @Override public OrderAdapter getOrderAdapter() { return orderAdapter; }
+            @Override public CustomerAdapter getCustomerAdapter() { return customerAdapter; }
+            @Override public AskAdapter getAskAdapter() { return askAdapter; }
+            @Override public LocationAdapter getLocationAdapter() { return locationAdapter; }
+        };
     }
 }</code></pre>
 
-        <h3>Defining Capabilities</h3>
-        <p>The Discovery Endpoint automatically detects which capabilities your adapter supports by checking which
-            sub-adapter methods return <code>null</code> (note: <code>getCheckoutAdapter()</code> defaults to
-            <code>null</code>).</p>
-        <p>For example, if you only support the <strong>Catalog</strong>, you can implement your adapter like this:</p>
-        <pre><code>public class ReadOnlyCommerceAdapter implements CommerceAdapter {
-    
+        <p>Capability discovery is <code>null</code>-driven: if a sub-adapter getter returns <code>null</code> (note that <code>getCheckoutAdapter()</code>, <code>getAskAdapter()</code>, and <code>getLocationAdapter()</code> default to <code>null</code> on <code>CommerceAdapter</code>), <code>/.well-known/ucp</code> automatically omits those capabilities:</p>
+        <pre><code>public class ReadOnlyCatalogCommerceAdapter implements CommerceAdapter {
+    @Override public CatalogAdapter getCatalogAdapter() { return new MyCatalogAdapter(); }
+    @Override public CartAdapter getCartAdapter() { return null; }
+    @Override public OrderAdapter getOrderAdapter() { return null; }
+    @Override public CustomerAdapter getCustomerAdapter() { return null; }
+}
+// /.well-known/ucp advertises only dev.ucp.shopping.catalog.search &amp; lookup + empty services: {}, payment_handlers: {}</code></pre>
+
+        <h2 id="ask-adapter">5. Implementing <code>AskAdapter</code> (<code>dev.ucp.common.ask</code> &amp; <code>dev.ucp.shopping.ask</code>)</h2>
+        <p><code>AskAdapter</code> enables AI agents and shopping platforms to ask grounded, read-only natural-language questions about your catalog, policies, store hours, or active checkouts without mutating commerce state. When <code>CommerceAdapter.getAskAdapter()</code> returns a non-null instance, <code>/.well-known/ucp</code> advertises <code>dev.ucp.common.ask</code>—and also advertises <code>dev.ucp.shopping.ask</code> whenever <code>supportsShoppingAsk()</code> returns <code>true</code> (the default).</p>
+
+        <pre><code>import dev.ucomprotocol.model.AskRequest;
+import dev.ucomprotocol.model.AskResponse;
+import dev.ucomprotocol.spi.AskAdapter;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+@Component
+public class StoreAskAdapter implements AskAdapter {
+
     @Override
-    public CatalogAdapter getCatalogAdapter() {
-        return new MyCatalogAdapter(); // Supported
+    public AskResponse ask(AskRequest request) {
+        String q = request.getQuery() != null ? request.getQuery().toLowerCase() : "";
+
+        // Enforce UCP read-only Ask boundary if the buyer asks to mutate state
+        if (q.contains("place order") || q.contains("buy now") || q.contains("cancel order")) {
+            return AskResponse.builder()
+                    .answer("Ask is read-only and cannot modify carts or orders. Use Cart or Checkout capabilities instead.")
+                    .messages(List.of(AskResponse.Message.builder()
+                            .type("info")
+                            .code(AskResponse.OPERATION_NOT_PERFORMED_CODE)
+                            .content("State-mutating operations must use structured Cart/Checkout endpoints.")
+                            .build()))
+                    .build();
+        }
+
+        String convId = request.getConversationId() != null
+                ? request.getConversationId()
+                : "conv-" + UUID.randomUUID();
+
+        return AskResponse.builder()
+                .answer("We offer free 2-hour pickup at SF, Seattle, and NYC stores, plus promo code WELCOME10 for 10% off.")
+                .formattedAnswer(AskResponse.AnswerContent.builder()
+                        .plain("We offer free 2-hour pickup at SF, Seattle, and NYC stores, plus promo code WELCOME10 for 10% off.")
+                        .markdown("We offer **free 2-hour pickup** at SF, Seattle, and NYC stores, plus promo code `WELCOME10` for 10% off.")
+                        .build())
+                .conversationId(convId)
+                .conversation(AskRequest.Conversation.builder().id(convId).build())
+                .citations(List.of(AskResponse.Citation.builder()
+                        .title("Shipping &amp; Store Pickup Policy")
+                        .url("https://shop.example.com/policies/shipping")
+                        .type("shipping_policy")
+                        .snippet("Free in-store and curbside pickup ready within 2 hours.")
+                        .build()))
+                .links(List.of(AskResponse.Link.builder()
+                        .type("shipping_policy")
+                        .title("Shipping &amp; Pickup FAQ")
+                        .url("https://shop.example.com/policies/shipping")
+                        .build()))
+                .matchedProductIds(request.getProductId() != null ? List.of(request.getProductId()) : List.of())
+                .suggestedFollowUps(List.of("Which stores support curbside pickup?", "How do AP2 mandates work?"))
+                .confidence(0.96)
+                .build();
     }
 
     @Override
-    public CartAdapter getCartAdapter() {
-        return null; // Not Supported
-    }
-
-    @Override
-    public OrderAdapter getOrderAdapter() {
-        return null; // Not Supported
-    }
-
-    @Override
-    public CustomerAdapter getCustomerAdapter() {
-        return null; // Not Supported
+    public boolean supportsShoppingAsk() {
+        return true; // Advertises both dev.ucp.common.ask and dev.ucp.shopping.ask
     }
 }</code></pre>
-        <p>When you query the discovery endpoint, it will correctly report:</p>
-        <pre><code>{
-  "ucp": {
-    "version": "2026-08-25",
-    "services": {},
-    "capabilities": {
-      "dev.ucp.shopping.catalog.search": [ { "version": "2026-08-25", ... } ],
-      "dev.ucp.shopping.catalog.lookup": [ { "version": "2026-08-25", ... } ]
+
+        <h2 id="location-adapter">6. Implementing <code>LocationAdapter</code> (<code>dev.ucp.common.location.search</code> &amp; <code>lookup</code>)</h2>
+        <p><code>LocationAdapter</code> exposes retail stores, roasteries, warehouses, and pickup lockers for UCP <code>2026-08-25</code> spatial search and ID lookup. All explicit filters in <code>LocationSearchRequest</code> combine conjunctively (<code>AND</code>), and <code>LocationAdapter</code> provides a built-in deduplicating <code>getLocationsByIds(List&lt;String&gt;)</code> default method for batch lookups.</p>
+
+        <pre><code>import dev.ucomprotocol.model.LocationSearchRequest;
+import dev.ucomprotocol.model.StoreLocation;
+import dev.ucomprotocol.spi.LocationAdapter;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+@Component
+public class StoreLocationAdapter implements LocationAdapter {
+
+    private final List&lt;StoreLocation&gt; locations = List.of(
+            StoreLocation.builder()
+                    .id("loc-sf-flagship")
+                    .name("San Francisco Flagship &amp; Roastery")
+                    .streetAddress("742 Market St")
+                    .city("San Francisco")
+                    .region("CA")
+                    .postalCode("94103")
+                    .country("US")
+                    .latitude(37.7866)
+                    .longitude(-122.4040)
+                    .timezone("America/Los_Angeles")
+                    .phone("+1-415-555-0142")
+                    .pickupSupported(true)
+                    .curbsidePickupSupported(true)
+                    .fulfillmentCapabilities(List.of("in_store_pickup", "curbside_pickup", "ship_from_store"))
+                    .amenities(Map.of(
+                            "dev.ucp.amenity.shopping.in_store_pickup", "Ready within 2 hours",
+                            "dev.ucp.amenity.shopping.curbside_pickup", "Market St loading zone"))
+                    .operatingHours(List.of(
+                            StoreLocation.OperatingHours.builder().day("monday").opens("07:30").closes("19:00").build(),
+                            StoreLocation.OperatingHours.builder().day("saturday").opens("08:00").closes("20:00").build()))
+                    .build()
+    );
+
+    @Override
+    public List&lt;StoreLocation&gt; searchLocations(LocationSearchRequest request) {
+        if (request == null) {
+            return locations;
+        }
+        return locations.stream()
+                .filter(loc -&gt; request.getCity() == null || loc.getCity().equalsIgnoreCase(request.getCity()))
+                .filter(loc -&gt; !Boolean.TRUE.equals(request.getPickupOnly()) || Boolean.TRUE.equals(loc.getPickupSupported()))
+                .limit(request.getLimit() != null &amp;&amp; request.getLimit() &gt; 0 ? request.getLimit() : Long.MAX_VALUE)
+                .toList();
     }
-  }
+
+    @Override
+    public Optional&lt;StoreLocation&gt; getLocationById(String locationId) {
+        return locations.stream()
+                .filter(loc -&gt; loc.getId().equalsIgnoreCase(locationId))
+                .findFirst();
+    }
 }</code></pre>
 
-        <h2>Resilience4j Fault Tolerance</h2>
-        <p>In <code>0.2.0</code>, <code>UcpAutoConfiguration</code> automatically wraps your active <code>CommerceAdapter</code> bean in <code>ResilientCommerceAdapter</code> whenever Resilience4j registries are present on the classpath and <code>ucp.resilience.enabled=true</code> (default). You can tune circuit breaker and retry thresholds using standard Resilience4j Spring Boot properties:</p>
+        <h2 id="checkout-extensions">7. Enabling Shopping Checkout &amp; Cart Extensions (<code>ucp.extensions.*</code>)</h2>
+        <p>UCP <code>2026-08-25</code> models fulfillment, promotional discounts, and buyer policy consent as modular capability extensions. Enable them in <code>application.properties</code> so <code>/.well-known/ucp</code> advertises them (including multi-parent <code>"extends": ["dev.ucp.shopping.checkout", "dev.ucp.shopping.cart"]</code> on <code>dev.ucp.shopping.discount</code>):</p>
+
+        <pre><code># Advertise UCP 2026-08-25 shopping extensions at /.well-known/ucp
+ucp.extensions.fulfillment-enabled=true
+ucp.extensions.discount-enabled=true
+ucp.extensions.buyer-consent-enabled=true</code></pre>
+
+        <h3>Populating <code>FulfillmentInfo</code>, <code>DiscountInfo</code> &amp; <code>BuyerConsentInfo</code></h3>
+        <p>Attach extension models directly onto <code>Checkout</code> (and <code>DiscountInfo</code> onto <code>Cart</code>). When <code>ucp.ap2.enabled=true</code>, <code>Ap2CommerceAdapter</code> preserves <code>fulfillment</code>, <code>discounts</code>, and <code>buyerConsent</code> inside the RFC 8785 JCS canonicalized checkout payload so merchant signatures and AP2 mandates cryptographically cover final shipping fees, discounts, and buyer consent:</p>
+
+        <pre><code>FulfillmentInfo fulfillment = FulfillmentInfo.builder()
+        .method(FulfillmentInfo.METHOD_PICKUP) // or FulfillmentInfo.METHOD_SHIPPING
+        .locationId("loc-sf-flagship")
+        .selectedOptionId("pickup-store")
+        .options(List.of(
+                FulfillmentInfo.FulfillmentOption.builder()
+                        .id("pickup-store")
+                        .label("Free 2-Hour Store Pickup")
+                        .amount(BigDecimal.ZERO)
+                        .estimatedWindow("Ready in 2 hours")
+                        .build(),
+                FulfillmentInfo.FulfillmentOption.builder()
+                        .id("ship-express")
+                        .label("Express 2-Day Air")
+                        .amount(new BigDecimal("15.00"))
+                        .carrier("UPS")
+                        .estimatedWindow("2 business days")
+                        .build()))
+        .instructions("Text upon arrival at Market St entrance")
+        .build();
+
+DiscountInfo discounts = DiscountInfo.builder()
+        .codes(List.of("COFFEE20"))
+        .applied(List.of(DiscountInfo.AppliedDiscount.builder()
+                .code("COFFEE20")
+                .description("$20.00 off specialty coffee equipment")
+                .type("fixed_amount")
+                .amount(new BigDecimal("20.00"))
+                .automatic(false)
+                .method(DiscountInfo.METHOD_ACROSS)
+                .allocations(List.of(DiscountInfo.Allocation.builder()
+                        .path("$.items[0]")
+                        .amount(new BigDecimal("20.00"))
+                        .build()))
+                .build()))
+        .totalDiscountAmount(new BigDecimal("20.00"))
+        .build();
+
+BuyerConsentInfo consent = BuyerConsentInfo.builder()
+        .termsAccepted(true)
+        .privacyAccepted(true)
+        .marketingOptIn(false)
+        .consentedAt(Instant.now())
+        .policyVersion("2026-08")
+        .purposes(Map.of(
+                BuyerConsentInfo.PURPOSE_MARKETING,
+                BuyerConsentInfo.ConsentPurpose.builder()
+                        .granted(false)
+                        .source(BuyerConsentInfo.SOURCE_PLATFORM)
+                        .description("Promotional product announcements")
+                        .segments(Map.of(
+                                BuyerConsentInfo.SEGMENT_MARKETING_EMAIL,
+                                BuyerConsentInfo.ConsentSegment.builder()
+                                        .granted(false)
+                                        .source(BuyerConsentInfo.SOURCE_PLATFORM)
+                                        .build()))
+                        .build()))
+        .build();
+
+Checkout updated = commerceAdapter.getCheckoutAdapter().updateCheckout(
+        checkoutId,
+        Checkout.builder()
+                .fulfillment(fulfillment)
+                .discounts(discounts)
+                .buyerConsent(consent)
+                .build());</code></pre>
+
+        <h2 id="ap2-mandates">8. AP2 Cryptographic Mandates (<code>ucp.ap2.*</code>) &amp; <code>Ed25519</code> Keys</h2>
+        <p>Set <code>ucp.ap2.enabled=true</code> to activate the UCP <code>2026-08-25</code> <strong>AP2 Mandates</strong> extension (<code>dev.ucp.common.payment.ap2_mandate</code>) with zero changes to your <code>CommerceAdapter</code> implementation. UCP Java supports both NIST EC curves (<code>ES256</code>, <code>ES384</code>, <code>ES512</code>) and RFC 8037 Octet Key Pairs (<code>EdDSA</code> over <code>Ed25519</code>):</p>
+
+        <h3>Option A: <code>ES256</code> (ECDSA P-256) or <code>EdDSA</code> (<code>Ed25519</code>) Merchant Signing</h3>
+        <pre><code>ucp.ap2.enabled=true
+ucp.ap2.key-id=merchant-ap2-ed25519
+# Supported algorithms: ES256 (default), ES384, ES512, or EdDSA (Ed25519)
+ucp.ap2.algorithm=EdDSA
+ucp.ap2.require-checkout-mandate=true
+ucp.ap2.verify-mandate-signature=true
+ucp.ap2.vp-formats[0]=dc+sd-jwt
+
+# Production PKCS#8 private key &amp; X.509 public key (PEM or Base64):
+# When omitted and auto-generate-ephemeral-key=true (default), an in-memory key pair is generated at startup.
+# ucp.ap2.auto-generate-ephemeral-key=false
+# ucp.ap2.signing-private-key=-----BEGIN PRIVATE KEY-----...
+# ucp.ap2.signing-public-key=-----BEGIN PUBLIC KEY-----...
+
+# Pre-trusted platform/agent public JWKs (supports both EC and OKP/Ed25519)
+ucp.ap2.trusted-platform-keys[0].kid=agent-platform-ed25519
+ucp.ap2.trusted-platform-keys[0].kty=OKP
+ucp.ap2.trusted-platform-keys[0].crv=Ed25519
+ucp.ap2.trusted-platform-keys[0].x=11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo
+ucp.ap2.trusted-platform-keys[0].alg=EdDSA
+
+ucp.ap2.trusted-platform-keys[1].kid=agent-platform-es256
+ucp.ap2.trusted-platform-keys[1].kty=EC
+ucp.ap2.trusted-platform-keys[1].crv=P-256
+ucp.ap2.trusted-platform-keys[1].x=...
+ucp.ap2.trusted-platform-keys[1].y=...
+ucp.ap2.trusted-platform-keys[1].alg=ES256
+
+# Optional for local sandboxes only (do not enable in production):
+# ucp.ap2.allow-embedded-agent-jwk=false</code></pre>
+
+        <h3>What Happens Automatically When <code>ucp.ap2.enabled=true</code></h3>
+        <ol>
+            <li><strong>Discovery Publication:</strong> <code>/.well-known/ucp</code> advertises <code>dev.ucp.common.payment.ap2_mandate</code> (<code>extends: dev.ucp.shopping.checkout</code>) with <code>vp_formats_supported</code> and appends your merchant public <code>JwkKey</code> (<code>EC</code> or <code>OKP</code>) to top-level <code>keys[]</code>.</li>
+            <li><strong>Detached JWS Checkout Signing:</strong> <code>Ap2CommerceAdapter</code> canonicalizes every <code>Checkout</code> via RFC 8785 <code>JcsCanonicalizer</code> (excluding <code>ap2</code>) and attaches <code>ap2.merchant_authorization</code> (<code>&lt;header&gt;..&lt;signature&gt;</code>).</li>
+            <li><strong>Mandate Verification on Completion:</strong> Calling <code>completeCheckout(checkoutId, ap2)</code> validates the submitted <code>SD-JWT+kb</code> (<code>&lt;issuer-jwt&gt;~&lt;kb-jwt&gt;</code>) signature, expiration, Key-Binding JWT (<code>+kb</code>), embedded <code>merchant_authorization</code>, and exact session scope (checkout ID, currency, totalAmount, and line items), throwing <code>Ap2MandateException</code> with a canonical <code>Ap2ErrorCode</code> on any mismatch.</li>
+        </ol>
+
+        <h2 id="http-signatures">9. Enabling RFC 9421 HTTP Message Signatures &amp; Content-Digest (<code>ucp.signatures.*</code>)</h2>
+        <p>UCP <code>2026-08-25</code> uses <strong>RFC 9421 HTTP Message Signatures</strong> (<code>Signature-Input</code> &amp; <code>Signature</code> headers) paired with <strong>RFC 9530 <code>Content-Digest</code></strong> (<code>sha-256=:&lt;base64&gt;:</code>) to authenticate autonomous agent HTTP requests and guarantee payload integrity across REST and MCP endpoints.</p>
+
+        <h3>Configuration in <code>application.properties</code></h3>
+        <pre><code># Register HttpMessageSignatureService and Servlet UcpSignatureVerificationFilter
+ucp.signatures.enabled=true
+
+# Permissive mode (false): unsigned requests pass through; signed requests are verified.
+# Strict mode (true): unsigned requests on protected-paths fail with HTTP 401 {"error":"signature_missing",...}.
+ucp.signatures.require-signature=true
+
+# Maximum age (seconds) allowed for @signature-params created timestamps
+ucp.signatures.max-age-seconds=300
+
+# Path prefixes guarded by UcpSignatureVerificationFilter
+ucp.signatures.protected-paths[0]=/ucp/
+
+# Trusted agent / platform public JWKs (EC P-256/P-384/P-521 or OKP Ed25519)
+ucp.signatures.trusted-keys[0].kid=buyer-agent-ed25519
+ucp.signatures.trusted-keys[0].kty=OKP
+ucp.signatures.trusted-keys[0].crv=Ed25519
+ucp.signatures.trusted-keys[0].x=JrQLj5P_89iXES9-vFgrIy29clF9CC_oPPsw3c5D0bs
+ucp.signatures.trusted-keys[0].alg=EdDSA</code></pre>
+
+        <h3>Inspecting Verified Signatures in Spring MVC Controllers &amp; Signing Outbound Requests</h3>
+        <p><code>UcpSignatureVerificationFilter</code> wraps signed requests in a repeatable cached-body <code>HttpServletRequestWrapper</code> so <code>Content-Digest</code> SHA-256 verification never consumes the input stream needed by Spring's <code>@RequestBody</code> deserializers. On success, the verified metadata is stored in request attribute <code>UcpSignatureVerificationFilter.VERIFIED_SIGNATURE_ATTRIBUTE</code>:</p>
+
+        <pre><code>// 1. Inspecting a verified caller inside a Spring MVC controller
+@PostMapping("/ucp/v1/ask")
+public AskResponse handleAsk(
+        @RequestBody AskRequest askRequest,
+        HttpServletRequest servletRequest) {
+    HttpMessageSignatureService.VerificationResult sig =
+            (HttpMessageSignatureService.VerificationResult) servletRequest.getAttribute(
+                    UcpSignatureVerificationFilter.VERIFIED_SIGNATURE_ATTRIBUTE);
+    if (sig != null) {
+        // Authenticated agent key ID (e.g. "buyer-agent-ed25519") and algorithm ("EdDSA" / "ES256")
+        String verifiedKeyId = sig.keyId();
+    }
+    return commerceAdapter.getAskAdapter().ask(askRequest);
+}
+
+// 2. Signing an outbound HTTP request with HttpMessageSignatureService
+byte[] body = "{\"query\":\"store hours\"}".getBytes(StandardCharsets.UTF_8);
+HttpMessageSignatureService.SignedHeaders signed = signatureService.signRequest(
+        "POST",
+        URI.create("https://shop.example.com/ucp/v1/ask"),
+        Map.of("Content-Type", "application/json", "Idempotency-Key", UUID.randomUUID().toString()),
+        body,
+        "buyer-agent-ed25519",
+        "EdDSA",
+        agentEd25519PrivateKey);
+// Attach signed.toHeaderMap() -> Content-Digest, Signature-Input, Signature</code></pre>
+
+        <h2 id="resilience">10. Resilience4j Fault Tolerance</h2>
+        <p><code>UcpAutoConfiguration</code> automatically wraps your active <code>CommerceAdapter</code> bean in <code>ResilientCommerceAdapter</code> whenever Resilience4j registries are present on the classpath and <code>ucp.resilience.enabled=true</code> (the default). All seven sub-adapters (<code>Catalog</code>, <code>Cart</code>, <code>Checkout</code>, <code>Order</code>, <code>Customer</code>, <code>Ask</code>, and <code>Location</code>) are guarded while preserving <code>null</code> capability discovery semantics:</p>
         <pre><code>ucp.resilience.enabled=true
 ucp.resilience.instance-name=ucp
 
@@ -265,49 +553,28 @@ resilience4j.circuitbreaker.instances.ucp.failureRateThreshold=50
 resilience4j.retry.instances.ucp.maxAttempts=3
 resilience4j.retry.instances.ucp.waitDuration=500ms</code></pre>
 
-        <h2>AP2 Cryptographic Mandates</h2>
-        <p>Set <code>ucp.ap2.enabled=true</code> to enable the UCP <code>2026-08-25</code> <strong>AP2 Mandates</strong> extension (<code>dev.ucp.common.payment.ap2_mandate</code>) without modifying your <code>CommerceAdapter</code> code. When enabled, <code>Ap2CommerceAdapter</code> signs every <code>Checkout</code> using RFC 8785 JCS + detached JWS (<code>ap2.merchant_authorization</code>), publishes your public EC JWK in <code>/.well-known/ucp</code> <code>keys[]</code>, and verifies <code>SD-JWT+kb</code> <code>ap2.checkout_mandate</code> tokens during <code>completeCheckout(checkoutId, ap2)</code>:</p>
-        <pre><code>ucp.ap2.enabled=true
-ucp.ap2.key-id=merchant-ap2-2026
-ucp.ap2.algorithm=ES256
-ucp.ap2.require-checkout-mandate=true
-
-# Optional production PEM/Base64 keys (auto-generates ephemeral EC key if omitted):
-# ucp.ap2.auto-generate-ephemeral-key=false
-# ucp.ap2.signing-private-key=-----BEGIN PRIVATE KEY-----...
-# ucp.ap2.signing-public-key=-----BEGIN PUBLIC KEY-----...</code></pre>
-
-        <h2>Shopping Extensions &amp; RFC 9421 HTTP Signatures</h2>
-        <p>Enable opt-in checkout/cart extensions (<code>dev.ucp.shopping.fulfillment</code>, <code>dev.ucp.shopping.discount</code>, <code>dev.ucp.shopping.buyer_consent</code>) and RFC 9421 HTTP Message Signature + RFC 9530 <code>Content-Digest</code> verification via properties:</p>
-        <pre><code>ucp.extensions.fulfillment-enabled=true
-ucp.extensions.discount-enabled=true
-ucp.extensions.buyer-consent-enabled=true
-
-ucp.signatures.enabled=true
-ucp.signatures.require-signature=false
-ucp.signatures.max-age-seconds=300
-ucp.signatures.protected-paths[0]=/ucp/</code></pre>
-
-        <h2>Changelog</h2>
+        <h2 id="changelog">11. Changelog</h2>
         <div class="card" style="margin-bottom: 1.5rem;">
             <h3>v0.5.0 (Current)</h3>
             <ul style="margin-left: 1.25rem;">
-                <li>Added UCP <code>2026-08-25</code> <strong>Ask</strong> (<code>AskRequest</code>, <code>AskResponse</code>, <code>AskAdapter</code>) and <strong>Location Search &amp; Lookup</strong> (<code>StoreLocation</code>, <code>LocationSearchRequest</code>, <code>LocationAdapter</code>) SPIs.</li>
-                <li>Added opt-in <strong>Shopping Extensions</strong> (<code>FulfillmentInfo</code>, <code>DiscountInfo</code>, <code>BuyerConsentInfo</code>) wired onto <code>Cart</code> and <code>Checkout</code> with multi-parent <code>extends</code> discovery and AP2 JCS signature preservation.</li>
-                <li>Added <strong>RFC 9421 HTTP Message Signatures</strong> &amp; <strong>RFC 9530 Content-Digest</strong> verification (<code>HttpMessageSignatureService</code>, <code>UcpSignatureVerificationFilter</code>, <code>ucp.signatures.*</code>) supporting <code>ES256</code>/<code>ES384</code>/<code>ES512</code> and <code>EdDSA</code> (<code>Ed25519</code>).</li>
+                <li><strong>UCP <code>2026-08-25</code> Ask Capability (<code>dev.ucp.common.ask</code> &amp; <code>dev.ucp.shopping.ask</code>):</strong> Added <code>AskRequest</code>, <code>AskResponse</code> (with multi-format <code>AnswerContent</code>, <code>Citation</code>, <code>Link</code>, <code>Message</code>, and multi-turn <code>Conversation</code>), and <code>AskAdapter</code> SPI on <code>CommerceAdapter</code> with automatic discovery, Resilience4j decoration, and AP2 delegation.</li>
+                <li><strong>UCP <code>2026-08-25</code> Location Search &amp; Lookup (<code>dev.ucp.common.location.search</code> &amp; <code>dev.ucp.common.location.lookup</code>):</strong> Added <code>StoreLocation</code> (with WGS 84 coordinates, IANA timezone, <code>OperatingHours</code>, <code>ExceptionHours</code>, pickup flags, and reverse-DNS amenities), <code>LocationSearchRequest</code>, and <code>LocationAdapter</code> SPI with deduplicated batch lookup.</li>
+                <li><strong>Shopping Checkout &amp; Cart Extensions:</strong> Added <code>FulfillmentInfo</code> (<code>dev.ucp.shopping.fulfillment</code>), multi-parent <code>DiscountInfo</code> (<code>dev.ucp.shopping.discount</code> on both <code>Checkout</code> and <code>Cart</code>), and <code>BuyerConsentInfo</code> (<code>dev.ucp.shopping.buyer_consent</code>) controlled via <code>ucp.extensions.*</code> and preserved through RFC 8785 JCS canonicalization in <code>Ap2CommerceAdapter</code>.</li>
+                <li><strong>RFC 9421 HTTP Message Signatures &amp; RFC 9530 <code>Content-Digest</code>:</strong> Added <code>HttpMessageSignatureService</code>, repeatable cached-body <code>UcpSignatureVerificationFilter</code>, <code>HttpSignatureException</code>, and <code>ucp.signatures.*</code> auto-configuration supporting <code>ES256</code>, <code>ES384</code>, <code>ES512</code> (IEEE P1363), and <code>EdDSA</code> (<code>Ed25519</code>).</li>
+                <li><strong>Expanded Sample Storefront (<code>examples/ucp-example</code>):</strong> Added grounded <code>AskAdapter</code>, 3 flagship store locations (SF, Seattle, NYC), <code>WELCOME10</code> / <code>COFFEE20</code> promo codes, shipping/pickup fulfillment options, buyer consent, RFC 9421 <code>/ucp/v1/signatures/demo-sign</code>, and <strong>21 MCP tools</strong>.</li>
             </ul>
         </div>
         <div class="card" style="margin-bottom: 1.5rem;">
             <h3>v0.4.0</h3>
             <ul style="margin-left: 1.25rem;">
-                <li>Strict UCP <code>2026-08-25</code> Business Profile schema compliance: always emits required <code>ucp.payment_handlers</code> alongside <code>ucp.services</code>, adds <code>ucp.supported-versions</code>, and supports multi-parent <code>extends</code> arrays on <code>Capability</code>.</li>
-                <li>Added RFC 8037 <code>OKP</code> (<code>Ed25519</code> / <code>EdDSA</code>) public JWK serialization, mandate verification, open-vocabulary key tolerance, and <code>ucp.keys.*</code> configuration.</li>
+                <li><strong>Strict UCP <code>2026-08-25</code> Business Profile Schema Compliance (<code>ucp.json#/$defs/business_schema</code>):</strong> Always emits required <code>ucp.payment_handlers</code> alongside <code>ucp.services</code> at <code>/.well-known/ucp</code> (configurable via <code>ucp.payment-handlers.*</code>), adds <code>ucp.supported-versions</code> (<code>ucp.supported_versions</code>), and supports multi-parent <code>extends</code> arrays on <code>Capability</code>.</li>
+                <li><strong><code>Ed25519</code> (<code>OKP</code> / <code>EdDSA</code>) &amp; Open-Vocabulary Key Support:</strong> Added RFC 8037 <code>OKP</code> (<code>Ed25519</code> / <code>EdDSA</code>) key generation, JWK serialization (<code>JwkKey.ed25519</code>), AP2 mandate signing/verification, open-vocabulary key tolerance, and top-level <code>ucp.keys.*</code> configuration.</li>
             </ul>
         </div>
         <div class="card" style="margin-bottom: 1.5rem;">
             <h3>v0.3.0</h3>
             <ul style="margin-left: 1.25rem;">
-                <li>Added configuration-driven <strong>AP2 Mandates</strong> (<code>dev.ucp.common.payment.ap2_mandate</code>): <code>Ap2MandateService</code>, <code>Ap2CommerceAdapter</code>, RFC 8785 <code>JcsCanonicalizer</code>, <code>JwkKey</code>, and <code>ucp.ap2.*</code> properties.</li>
+                <li>Added configuration-driven <strong>AP2 Mandates</strong> (<code>dev.ucp.common.payment.ap2_mandate</code>): <code>Ap2MandateService</code>, <code>Ap2CommerceAdapter</code>, RFC 8785 <code>JcsCanonicalizer</code>, <code>JwkKey</code>, <code>Ap2ErrorCode</code>, <code>Ap2MandateException</code>, and <code>ucp.ap2.*</code> properties.</li>
                 <li>Updated <code>UcpDiscoveryController</code> to advertise <code>dev.ucp.common.payment.ap2_mandate</code> and top-level <code>keys[]</code> when AP2 is enabled.</li>
                 <li>Updated <code>examples/ucp-example</code> with end-to-end AP2 mandate signing and enforcement across REST, MCP, and A2A.</li>
             </ul>
@@ -318,14 +585,14 @@ ucp.signatures.protected-paths[0]=/ucp/</code></pre>
                 <li>Added <code>Checkout</code> model and <code>CheckoutAdapter</code> SPI supporting canonical <code>dev.ucp.shopping.checkout</code> discovery.</li>
                 <li>Added <code>ResilientCommerceAdapter</code> and <code>ucp.resilience.*</code> auto-decoration with Resilience4j <code>CircuitBreaker</code> and <code>Retry</code>.</li>
                 <li>Made <code>spring-boot-starter-webmvc</code> optional (<code>compileOnly</code>) so non-web and WebFlux apps are not forced onto Servlet/Tomcat.</li>
-                <li>Added IDE configuration metadata generation, <code>ucp.services.embedded-enabled</code>, Gradle <code>9.9.1</code>, and the full multi-transport sample storefront (<code>examples/ucp-example</code>).</li>
+                <li>Added IDE configuration metadata generation, <code>ucp.services.embedded-enabled</code>, Gradle <code>9.9.1</code>, and the multi-transport sample storefront (<code>examples/ucp-example</code>).</li>
             </ul>
         </div>
         <div class="card">
             <h3>v0.1.0 &amp; v0.0.1</h3>
             <ul style="margin-left: 1.25rem;">
-                <li><strong>0.1.0</strong>: Upgraded to Spring Boot <code>4.1.2</code>, Resilience4j <code>2.4.0</code>, and UCP specification <code>2026-08-25</code> discovery profile schema.</li>
-                <li><strong>0.0.1</strong>: Initial release for Spring Boot 3.2 (UCP <code>2026-01-23</code>).</li>
+                <li><strong>v0.1.0</strong>: Upgraded to Spring Boot <code>4.1.2</code>, Resilience4j <code>2.4.0</code>, and UCP specification <code>2026-08-25</code> discovery profile schema.</li>
+                <li><strong>v0.0.1</strong>: Initial release for Spring Boot 3.2 (UCP <code>2026-01-23</code>).</li>
             </ul>
         </div>
 

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>How to Run and Test UCP Java 0.5.0 with Any AI Agent - UCP Java</title>
-    <meta name="description" content="Step-by-step guide to running the UCP Java 0.5.0 sample storefront locally and testing Ask, Location Search &amp; Lookup, Checkout Extensions, RFC 9421 HTTP Signatures, AP2 Mandates, catalog, cart, checkout, order, and identity capabilities with any AI agent.">
+    <meta name="description" content="Step-by-step guide to running the UCP Java 0.5.0 sample storefront locally and testing 21 MCP tools, /ucp/v1/ask, /ucp/v1/locations, Checkout Extensions, AP2 Mandates, and RFC 9421 HTTP Signatures with any AI agent.">
     <link rel="stylesheet" href="style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Fira+Code&display=swap"
         rel="stylesheet">
@@ -31,91 +31,105 @@
         <article class="article-content">
             <p><a href="blog.html" style="color: var(--accent); text-decoration: none;">← Back to Blog</a></p>
 
-            <span class="badge">Testing Guide &middot; UCP Java 0.5.0 &middot; Ask, Extensions, RFC 9421 &amp; AP2</span>
+            <span class="badge">Testing Guide &middot; UCP Java 0.5.0 &middot; 21 MCP Tools &middot; Ask, Locations, Extensions, RFC 9421 &amp; AP2</span>
             <h1 style="font-size: 2.5rem; line-height: 1.2; margin-bottom: 1rem;">How to Run and Test UCP Java 0.5.0 Locally with Any AI Agent</h1>
 
             <div class="post-meta">
-                <span>Published: <strong>November 29, 2026</strong></span>
+                <span>Published: <strong>November 30, 2026</strong></span>
                 <span>Library Version: <strong>0.5.0</strong></span>
                 <span>UCP Spec: <strong>2026-08-25</strong></span>
-                <span>Read Time: <strong>9 min</strong></span>
+                <span>Read Time: <strong>11 min</strong></span>
             </div>
 
-            <p>With <strong>UCP Java 0.5.0</strong> (<code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code>), Spring Boot 4 applications gain full Universal Commerce Protocol <code>2026-08-25</code> support—including natural-language <strong>Ask</strong> (<code>dev.ucp.common.ask</code>, <code>dev.ucp.shopping.ask</code>), physical <strong>Location Search &amp; Lookup</strong>, opt-in <strong>Checkout Extensions</strong> (<code>fulfillment</code>, multi-parent <code>discount</code>, <code>buyer_consent</code>), <strong>RFC 9421 HTTP Message Signatures &amp; RFC 9530 Content-Digest</strong>, configuration-driven <strong>AP2 Mandates</strong>, automatic Resilience4j decoration, and multi-transport discovery at <code>/.well-known/ucp</code>.</p>
+            <p>With <strong>UCP Java 0.5.0</strong> (<code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code>), Spring Boot 4 applications gain full Universal Commerce Protocol <code>2026-08-25</code> support—including natural-language <strong>Ask</strong> (<code>dev.ucp.common.ask</code> &amp; <code>dev.ucp.shopping.ask</code>), physical <strong>Location Search &amp; Lookup</strong> (<code>dev.ucp.common.location.search</code> &amp; <code>lookup</code>), opt-in <strong>Checkout Extensions</strong> (<code>fulfillment</code>, multi-parent <code>discount</code>, <code>buyer_consent</code>), <strong>RFC 9421 HTTP Message Signatures &amp; RFC 9530 Content-Digest</strong>, configuration-driven <strong>AP2 Mandates</strong>, automatic Resilience4j decoration, and strict <code>2026-08-25</code> discovery at <code>/.well-known/ucp</code>.</p>
 
-            <p>To make local verification effortless, the repository includes a stateful, agent-ready reference storefront in <a href="https://github.com/aksharprabhudesai/universal-commerce-protocol-java/tree/main/examples/ucp-example" target="_blank" rel="noopener noreferrer" style="color: var(--accent);"><code>examples/ucp-example</code></a>. This post walks through every way you can run and test UCP Java locally—from automated JUnit suites and <code>curl</code> commands to live autonomous purchases with Claude Code, Cursor, Gemini CLI, or custom HTTP/A2A agents.</p>
+            <p>To make local testing immediate, the repository ships a stateful, agent-ready reference storefront in <a href="https://github.com/aksharprabhudesai/universal-commerce-protocol-java/tree/main/examples/ucp-example" target="_blank" rel="noopener noreferrer" style="color: var(--accent);"><code>examples/ucp-example</code></a>. This guide walks through every way to run and test UCP Java locally—from JUnit integration suites and <code>curl</code> commands to live multi-step purchases with Claude Code, Cursor, Claude Desktop, Gemini CLI, or custom HTTP/A2A agents.</p>
 
             <div class="callout">
-                <p><strong>Prerequisites:</strong> Java 17+ (the repository includes the Gradle <code>9.9.1</code> wrapper, so no separate Gradle install is needed).</p>
+                <p><strong>Prerequisites:</strong> Java 17+ (the repository bundles the Gradle <code>9.9.1</code> wrapper, so no separate Gradle installation is required).</p>
             </div>
 
             <h2>1. What the Sample Storefront Exposes</h2>
-            <p>The sample app wires an in-memory <code>CommerceAdapter</code> (<code>InMemoryStoreAdapter</code>) seeded with 6 products and demo customer <code>cust-demo-01</code> (<code>alex@example.com</code>). All operations are automatically wrapped in Resilience4j <code>CircuitBreaker</code> and <code>Retry</code> via <code>ResilientCommerceAdapter</code>.</p>
+            <p>The sample storefront wires an in-memory <code>CommerceAdapter</code> (<code>InMemoryStoreAdapter</code>) automatically decorated by <code>ResilientCommerceAdapter</code> and <code>Ap2CommerceAdapter</code>, plus <code>UcpSignatureVerificationFilter</code> guarding <code>/ucp/*</code>.</p>
 
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th>Capability / Endpoint</th>
-                            <th>Path / Identifier</th>
+                            <th>Transport / Endpoint</th>
+                            <th>Path</th>
                             <th>What You Can Test</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr>
-                            <td><strong>UCP Discovery + AP2 Keys</strong></td>
+                            <td><strong>UCP Discovery</strong></td>
                             <td><code>GET /.well-known/ucp</code></td>
-                            <td>Canonical UCP <code>2026-08-25</code> profile advertising 3 transports, Ask, Locations, Checkout Extensions, <code>ap2_mandate</code>, <code>payment_handlers</code>, and <code>EC</code>/<code>OKP</code> public <code>keys[]</code></td>
+                            <td>Canonical UCP <code>2026-08-25</code> profile advertising 14 capabilities/extensions, 3 transports, <code>payment_handlers</code>, and <code>EC</code> + <code>OKP</code> (<code>Ed25519</code>) <code>keys[]</code></td>
                         </tr>
                         <tr>
                             <td><strong>MCP Streamable HTTP</strong></td>
                             <td><code>POST /ucp/mcp</code></td>
-                            <td>JSON-RPC 2.0 MCP server exposing 21 typed Ask, Location, Shopping, Checkout Extension, AP2 mandate, &amp; identity tools</td>
+                            <td>JSON-RPC 2.0 MCP server exposing <strong>21 typed tools</strong> across Ask, Locations, Catalog, Cart, Checkout Extensions, AP2 Mandate signing, Orders, and Customers</td>
                         </tr>
                         <tr>
-                            <td><strong>REST Shopping, Ask &amp; RFC 9421 API</strong></td>
+                            <td><strong>REST Transport</strong></td>
                             <td><code>/ucp/v1/*</code></td>
-                            <td><code>/ask</code>, <code>/locations</code>, <code>/catalog/*</code>, <code>/carts</code>, <code>/checkout-sessions</code>, <code>/signatures/demo-sign</code>, <code>/ap2/mandates/sign</code>, <code>/orders</code>, <code>/customers</code></td>
+                            <td><code>/ask</code>, <code>/locations</code>, <code>/catalog/*</code>, <code>/carts</code>, <code>/checkout-sessions</code>, <code>/checkout-sessions/{id}/extensions</code>, <code>/ap2/mandates/sign</code>, <code>/signatures/demo-sign</code>, <code>/orders</code>, <code>/customers</code></td>
                         </tr>
                         <tr>
                             <td><strong>A2A Agent Card</strong></td>
                             <td><code>GET /.well-known/agent-card.json</code></td>
-                            <td>Agent-to-Agent discovery metadata and 10 commerce, Ask, Location, RFC 9421, &amp; AP2 skills</td>
+                            <td>Agent-to-Agent discovery card advertising 10 commerce, Ask, Location, Extension, RFC 9421, and AP2 skills</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <p><strong>Seeded Catalog IDs for Testing:</strong></p>
+            <h3>Seeded Store Data</h3>
             <ul>
-                <li><code>prod-espresso-01</code> (<code>ESP-PRO-01</code>) — Barista Pro Espresso Machine ($499.00, <code>coffee</code>)</li>
-                <li><code>prod-grinder-02</code> (<code>GRD-BURR-02</code>) — Conical Burr Coffee Grinder ($149.00, <code>coffee</code>)</li>
-                <li><code>prod-mugs-03</code> (<code>MUG-DBL-03</code>) — Double-Wall Ceramic Espresso Cups ($34.00, <code>accessories</code>)</li>
-                <li><code>prod-kettle-04</code> (<code>KTL-GNK-04</code>) — Precision Gooseneck Pour-Over Kettle ($89.00, <code>coffee</code>)</li>
-                <li><code>prod-scale-05</code> (<code>SCL-DIG-05</code>) — Smart Digital Coffee Scale ($59.00, <code>electronics</code>)</li>
-                <li><code>prod-keyboard-06</code> (<code>KBD-MECH-06</code>) — Wireless Mechanical Developer Keyboard ($179.00, <code>electronics</code>)</li>
+                <li><strong>Demo Customer:</strong> <code>cust-demo-01</code> (Alex Rivera, <code>alex@example.com</code>)</li>
+                <li><strong>Flagship Pickup Locations (<code>LocationAdapter</code>):</strong>
+                    <ul>
+                        <li><code>loc-sf-flagship</code> — CremaCraft San Francisco Roastery &amp; Flagship (<code>742 Market St, San Francisco, CA 94103</code>, in-store + curbside pickup)</li>
+                        <li><code>loc-sea-roastery</code> — CremaCraft Seattle Pike Lab (<code>1420 1st Ave, Seattle, WA 98101</code>, in-store pickup)</li>
+                        <li><code>loc-nyc-soho</code> — CremaCraft New York SoHo Showroom (<code>118 Spring St, New York, NY 10012</code>, in-store + curbside pickup)</li>
+                    </ul>
+                </li>
+                <li><strong>Promo Codes (<code>dev.ucp.shopping.discount</code>):</strong> <code>WELCOME10</code> (10% off storewide) and <code>COFFEE20</code> ($20.00 off)</li>
+                <li><strong>Fulfillment Options (<code>dev.ucp.shopping.fulfillment</code>):</strong> <code>ship-standard</code> ($0.00 Standard Ground), <code>ship-express</code> ($15.00 Express 2-Day Air), and <code>pickup-store</code> ($0.00 Free 2-Hour Store Pickup)</li>
+                <li><strong>Seeded Products (<code>CatalogAdapter</code>):</strong>
+                    <code>prod-espresso-01</code> ($499.00), <code>prod-grinder-02</code> ($149.00), <code>prod-mugs-03</code> ($34.00), <code>prod-kettle-04</code> ($89.00), <code>prod-scale-05</code> ($59.00), <code>prod-keyboard-06</code> ($179.00)</li>
+            </ul>
+
+            <h3>All 21 MCP Tools Exposed at <code>POST /ucp/mcp</code></h3>
+            <ul>
+                <li><strong>Ask &amp; Locations (3):</strong> <code>ask_merchant</code>, <code>search_locations</code>, <code>lookup_location</code></li>
+                <li><strong>Catalog &amp; Cart (6):</strong> <code>search_catalog</code>, <code>lookup_catalog</code>, <code>create_cart</code>, <code>get_cart</code>, <code>update_cart</code>, <code>cancel_cart</code></li>
+                <li><strong>Checkout, Extensions &amp; AP2 (7):</strong> <code>create_checkout</code>, <code>get_checkout</code>, <code>update_checkout</code>, <code>apply_checkout_extensions</code>, <code>sign_ap2_checkout_mandate</code>, <code>complete_checkout</code>, <code>cancel_checkout</code></li>
+                <li><strong>Orders &amp; Identity Linking (5):</strong> <code>get_order</code>, <code>list_customer_orders</code>, <code>cancel_order</code>, <code>get_customer</code>, <code>create_customer</code></li>
             </ul>
 
             <h2>2. Start the Storefront &amp; Run Automated Tests</h2>
-            <p>Clone the repository and run both the starter test suite and the sample storefront integration tests:</p>
+            <p>Clone the repository and execute both the starter unit tests and the sample storefront end-to-end integration suite:</p>
             <pre><code>git clone https://github.com/aksharprabhudesai/universal-commerce-protocol-java.git
 cd universal-commerce-protocol-java
 
-# Run starter unit &amp; auto-configuration tests (20 tests)
+# Run starter unit &amp; auto-configuration tests (62 tests across 15 suites)
 ./gradlew test
 
-# Run sample storefront end-to-end REST, MCP &amp; Discovery tests
+# Run sample storefront end-to-end REST, MCP, Extensions, AP2 &amp; RFC 9421 tests (7 tests)
 ./gradlew -p examples/ucp-example test</code></pre>
 
-            <p>Now launch the live storefront server on <code>http://localhost:8082</code>:</p>
+            <p>Start the live storefront server on <code>http://localhost:8082</code>:</p>
             <pre><code>./gradlew -p examples/ucp-example bootRun</code></pre>
 
-            <p>Verify the UCP <code>2026-08-25</code> discovery document and A2A agent card in a second terminal:</p>
+            <p>Inspect the UCP <code>2026-08-25</code> discovery document and A2A agent card:</p>
             <pre><code>curl -s http://localhost:8082/.well-known/ucp | python3 -m json.tool
 curl -s http://localhost:8082/.well-known/agent-card.json | python3 -m json.tool</code></pre>
 
             <h2>3. Test with MCP-Compatible AI Agents</h2>
-            <p>Any Model Context Protocol client that supports Streamable HTTP (Claude Code, Cursor, Claude Desktop, Gemini CLI, Antigravity) can connect directly to <code>http://localhost:8082/ucp/mcp</code>.</p>
+            <p>Register <code>http://localhost:8082/ucp/mcp</code> with any MCP client supporting Streamable HTTP:</p>
 
             <h3>Claude Code CLI</h3>
             <pre><code>claude mcp add --transport http ucp-store http://localhost:8082/ucp/mcp</code></pre>
@@ -129,88 +143,134 @@ curl -s http://localhost:8082/.well-known/agent-card.json | python3 -m json.tool
   }
 }</code></pre>
 
-            <h3>Sample Prompts to Try</h3>
+            <h3>Multi-Capability Prompts to Try</h3>
             <ol>
-                <li><em>"Search the UCP store for coffee gear under $200 and list what is available."</em></li>
-                <li><em>"Create a cart for customer <code>cust-demo-01</code>, add 1 conical burr grinder and 2 ceramic espresso cup sets, and tell me the live cart total."</em></li>
-                <li><em>"Create a checkout session from that cart, sign an AP2 checkout mandate for it, complete the checkout, and report the confirmed order ID and total."</em></li>
-                <li><em>"Fetch all orders placed by <code>cust-demo-01</code>, then cancel the order we just created."</em></li>
+                <li><em>"Ask the UCP store what promo codes and flagship roastery pickup locations are available."</em></li>
+                <li><em>"Look up store hours and curbside pickup details for the San Francisco flagship store (<code>loc-sf-flagship</code>)."</em></li>
+                <li><em>"Create a cart for <code>cust-demo-01</code> with 1 Barista Pro Espresso Machine (<code>prod-espresso-01</code>), initiate a checkout session, apply promo code <code>COFFEE20</code> with store pickup at <code>loc-sf-flagship</code> and accept terms &amp; privacy, then sign an AP2 checkout mandate over the updated $479.00 total and complete the order."</em></li>
+                <li><em>"List all orders placed by <code>cust-demo-01</code> and verify the confirmed total."</em></li>
             </ol>
 
-            <h2>4. Test with Autonomous HTTP or A2A Agents</h2>
-            <p>Agents built with LangChain, LangGraph, CrewAI, OpenAI, or Gemini that have an HTTP fetch tool can self-discover the storefront's schemas and endpoints without pre-configured MCP tools. Give your agent this prompt:</p>
-            <div class="callout">
-                <p><em>"Inspect <code>http://localhost:8082/.well-known/ucp</code> (or <code>http://localhost:8082/.well-known/agent-card.json</code>), discover the merchant's supported capabilities and transport endpoints, and purchase a wireless mechanical keyboard and smart digital coffee scale for customer <code>cust-demo-01</code>."</em></p>
-            </div>
+            <h2>4. Test End-to-End from Terminal with <code>curl</code></h2>
 
-            <h2>5. Test End-to-End from Terminal with <code>curl</code></h2>
-
-            <h3>Option A: MCP JSON-RPC 2.0 Flow (<code>/ucp/mcp</code>)</h3>
+            <h3>Option A: MCP JSON-RPC 2.0 Flow (<code>/ucp/mcp</code> — 21 Tools)</h3>
             <pre><code># 1. Initialize MCP session
 curl -s -X POST http://localhost:8082/ucp/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","clientInfo":{"name":"curl-test","version":"1.0"}}}' | python3 -m json.tool
 
-# 2. List all 16 registered UCP tools
+# 2. List all 21 registered UCP tools
 curl -s -X POST http://localhost:8082/ucp/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | python3 -m json.tool
 
-# 3. Call search_catalog
+# 3. Call ask_merchant and search_locations over MCP
 curl -s -X POST http://localhost:8082/ucp/mcp \
   -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_catalog","arguments":{"category":"coffee"}}}' | python3 -m json.tool</code></pre>
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"ask_merchant","arguments":{"query":"What promo codes and pickup stores do you have?"}}}' | python3 -m json.tool
 
-            <h3>Option B: Canonical REST Flow (<code>/ucp/v1</code>)</h3>
-            <pre><code># 1. Search catalog
-curl -s -X POST http://localhost:8082/ucp/v1/catalog/search \
+curl -s -X POST http://localhost:8082/ucp/mcp \
   -H "Content-Type: application/json" \
-  -d '{"query":"espresso"}' | python3 -m json.tool
+  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"search_locations","arguments":{"city":"San Francisco","pickupOnly":true}}}' | python3 -m json.tool</code></pre>
 
-# 2. Create cart with 1 grinder ($149) + 2 cup sets ($68) = $217.00
-curl -s -X POST http://localhost:8082/ucp/v1/carts \
+            <h3>Option B: REST Flow — Ask, Locations, Extensions &amp; AP2 Mandates (<code>/ucp/v1</code>)</h3>
+            <pre><code># 1. Ask a grounded natural-language question (/ucp/v1/ask)
+curl -s -X POST http://localhost:8082/ucp/v1/ask \
   -H "Content-Type: application/json" \
-  -d '{"customerId":"cust-demo-01","items":[{"productId":"prod-grinder-02","quantity":1},{"productId":"prod-mugs-03","quantity":2}]}' | python3 -m json.tool
+  -d '{"query":"What are your shipping options and promo codes?"}' | python3 -m json.tool
 
-# 3. Create checkout session -> signed with ap2.merchant_authorization (replace cart-1001 if needed)
-curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions \
+# 2. Search physical flagship store locations (/ucp/v1/locations)
+curl -s "http://localhost:8082/ucp/v1/locations?pickupOnly=true" | python3 -m json.tool
+
+# 3. Create a cart with Barista Pro Espresso Machine ($499.00)
+CART_ID=$(curl -s -X POST http://localhost:8082/ucp/v1/carts \
   -H "Content-Type: application/json" \
-  -d '{"cartId":"cart-1001"}' | python3 -m json.tool
+  -d '{"customerId":"cust-demo-01","items":[{"productId":"prod-espresso-01","quantity":1}]}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
 
-# 4. Sign an SD-JWT+kb AP2 checkout mandate via the demo wallet helper
+# 4. Create checkout session -> signed with ap2.merchant_authorization ($499.00)
+CHK_ID=$(curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions \
+  -H "Content-Type: application/json" \
+  -d "{\"cartId\":\"$CART_ID\"}" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])")
+
+# 5. Apply Checkout Extensions: COFFEE20 (-$20) + SF Store Pickup ($0) + Buyer Consent -> new total $479.00 + fresh merchant_authorization!
+curl -s -X PATCH "http://localhost:8082/ucp/v1/checkout-sessions/$CHK_ID/extensions" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "promoCodes": ["COFFEE20"],
+    "fulfillment": { "method": "pickup", "selectedOptionId": "pickup-store", "locationId": "loc-sf-flagship" },
+    "buyerConsent": { "termsAccepted": true, "privacyAccepted": true }
+  }' | python3 -m json.tool
+
+# 6. Sign an SD-JWT+kb AP2 checkout mandate over the updated $479.00 checkout
 MANDATE=$(curl -s -X POST http://localhost:8082/ucp/v1/ap2/mandates/sign \
   -H "Content-Type: application/json" \
-  -d '{"checkoutId":"chk-2001"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['checkoutMandate'])")
+  -d "{\"checkoutId\":\"$CHK_ID\"}" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['checkoutMandate'])")
 
-# 5. Complete checkout with ap2.checkout_mandate -> creates CONFIRMED order
-curl -s -X POST http://localhost:8082/ucp/v1/checkout-sessions/chk-2001/complete \
+# 7. Complete checkout with ap2.checkout_mandate -> creates CONFIRMED order
+curl -s -X POST "http://localhost:8082/ucp/v1/checkout-sessions/$CHK_ID/complete" \
   -H "Content-Type: application/json" \
-  -d "{\"ap2\":{\"checkout_mandate\":\"$MANDATE\"}}" | python3 -m json.tool
+  -d "{\"ap2\":{\"checkout_mandate\":\"$MANDATE\"}}" | python3 -m json.tool</code></pre>
 
-# 6. Verify placed order
-curl -s http://localhost:8082/ucp/v1/orders/ord-3001 | python3 -m json.tool</code></pre>
+            <h3>Option C: Test RFC 9421 HTTP Message Signatures + Content-Digest</h3>
+            <p>By default, the sample storefront runs <code>UcpSignatureVerificationFilter</code> in permissive mode (<code>ucp.signatures.enabled=true</code>, <code>ucp.signatures.require-signature=false</code>): unsigned calls pass through, while any request carrying <code>Signature</code> and <code>Signature-Input</code> is verified against RFC 9421 and RFC 9530 <code>Content-Digest</code>. Use the built-in <code>Ed25519</code> demo signer to generate headers and send a cryptographically signed HTTP request:</p>
+            <pre><code>BODY='{"query":"Do you have espresso grinders in stock?"}'
 
-            <h2>6. Testing UCP Java in Your Own Spring Boot 4 App</h2>
-            <p>When integrating <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code> into your own service, UCP Java registers <code>MockCommerceAdapter</code> automatically whenever <code>ucp.provider=mock</code> (the default) and no custom <code>CommerceAdapter</code> bean is present—and you can toggle AP2 Mandates purely via <code>ucp.ap2.enabled=true</code>:</p>
+# 1. Generate EdDSA (Ed25519) Signature-Input, Signature, and SHA-256 Content-Digest headers
+SIGNED_JSON=$(curl -s -X POST http://localhost:8082/ucp/v1/signatures/demo-sign \
+  -H "Content-Type: application/json" \
+  -d "{\"method\":\"POST\",\"targetUri\":\"http://localhost:8082/ucp/v1/ask\",\"body\":$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$BODY")}")
+
+SIG_INPUT=$(echo "$SIGNED_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['signatureInput'])")
+SIG=$(echo "$SIGNED_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['signature'])")
+DIGEST=$(echo "$SIGNED_JSON" | python3 -c "import sys,json; print(json.load(sys.stdin)['contentDigest'])")
+
+# 2. Send the signed request through UcpSignatureVerificationFilter -> HTTP 200 OK
+curl -i -X POST http://localhost:8082/ucp/v1/ask \
+  -H "Content-Type: application/json" \
+  -H "Content-Digest: $DIGEST" \
+  -H "Signature-Input: $SIG_INPUT" \
+  -H "Signature: $SIG" \
+  -d "$BODY"
+
+# 3. Tamper with the body while keeping the same Content-Digest -> rejected with HTTP 400 digest_mismatch!
+curl -i -X POST http://localhost:8082/ucp/v1/ask \
+  -H "Content-Type: application/json" \
+  -H "Content-Digest: $DIGEST" \
+  -H "Signature-Input: $SIG_INPUT" \
+  -H "Signature: $SIG" \
+  -d '{"query":"tampered payload"}'</code></pre>
+
+            <p>To enforce strict signature mode on every <code>/ucp/*</code> endpoint, launch with <code>--ucp.signatures.require-signature=true</code>:</p>
+            <pre><code>./gradlew -p examples/ucp-example bootRun --args='--ucp.signatures.require-signature=true'</code></pre>
+
+            <h2>5. Testing UCP Java in Your Own Spring Boot 4 App</h2>
+            <p>When you add <code>dev.ucomprotocol:ucp-spring-boot-starter:0.5.0</code> to your own project, <code>MockCommerceAdapter</code> provides ready-to-use stubs for all seven capability adapters (<code>Catalog</code>, <code>Cart</code>, <code>Checkout</code>, <code>Order</code>, <code>Customer</code>, <code>Ask</code>, and <code>Location</code>) whenever <code>ucp.provider=mock</code>:</p>
 
             <pre><code>@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class StorefrontUcpDiscoveryTest {
+class StorefrontUcpIntegrationTest {
 
     @Autowired
     private CommerceAdapter commerceAdapter;
 
     @Test
-    void mockAdapterSupportsCheckoutLifecycle() {
+    void mockAdapterSupportsAskLocationsAndCheckout() {
+        AskResponse answer = commerceAdapter.getAskAdapter().ask("What are your store hours?");
+        assertNotNull(answer.getAnswer());
+
+        List&lt;StoreLocation&gt; stores = commerceAdapter.getLocationAdapter().searchLocations("San Francisco");
+        assertFalse(stores.isEmpty());
+
         Cart cart = commerceAdapter.getCartAdapter().createCart("cust-1");
         Checkout checkout = commerceAdapter.getCheckoutAdapter().createCheckout(cart);
         Checkout completed = commerceAdapter.getCheckoutAdapter().completeCheckout(checkout.getId());
-
         assertEquals(Checkout.CheckoutStatus.COMPLETED, completed.getStatus());
-        assertNotNull(completed.getOrderId());
     }
 }</code></pre>
 
-            <p>Ready to wire a real commerce backend? Head over to the <a href="guide.html" style="color: var(--accent);">User Guide</a> and <a href="api.html" style="color: var(--accent);">API Reference</a> for custom adapter examples and Resilience4j configuration.</p>
+            <p>Want to explore the architecture behind these capabilities? Read <a href="post-ucp-java-0-5-0-release.html" style="color: var(--accent);">What's New in UCP Java 0.5.0</a>, or check out the <a href="guide.html" style="color: var(--accent);">User Guide</a> and <a href="api.html" style="color: var(--accent);">API Reference</a>.</p>
         </article>
     </main>
 
